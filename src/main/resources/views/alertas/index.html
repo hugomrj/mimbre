@@ -1,0 +1,128 @@
+{% extends "layout.html" %}
+
+{% block navbar_title %}Alertas{% endblock %}
+
+{% block content %}
+<div class="page-view page-view--wide">
+    <div data-page-title="Alertas" style="display: none;"></div>
+
+    <div class="reportes-intro">
+        <h2>Alertas</h2>
+        <p>Mensajes para revisar del negocio y datos para resolverlos.</p>
+    </div>
+
+    {% if alertas.totalAlertas == 0 %}
+    <div class="table-card chart-card alertas-empty">
+        <i class="fas fa-circle-check"></i>
+        <h3>Todo en orden</h3>
+        <p>No hay productos sin costo ni productos con stock dormido.</p>
+    </div>
+    {% else %}
+
+    <div class="table-card chart-card alertas-card">
+        <div class="alertas-card-head">
+            <div>
+                <h3 class="chart-title"><i class="fas fa-circle-exclamation"></i> Productos sin costo</h3>
+                <p class="chart-subtitle">
+                    Mientras falten costos, la ganancia estimada y el valor del inventario no son confiables.
+                </p>
+            </div>
+            <span class="alertas-card-count">{{ alertas.productosSinCosto.size() }}</span>
+        </div>
+
+        {% if alertas.productosSinCosto.isEmpty() %}
+        <div class="alertas-ok"><i class="fas fa-circle-check"></i> No hay productos sin costo.</div>
+        {% else %}
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Producto</th>
+                <th>SKU</th>
+                <th>Stock</th>
+                <th>Precio venta</th>
+                <th style="text-align: right;">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for producto in alertas.productosSinCosto %}
+            <tr>
+                <td><strong>{{ producto.nombre }}</strong></td>
+                <td>{{ producto.sku }}</td>
+                <td>{{ producto.stock }}</td>
+                <td>{{ producto.precioVentaTexto }}</td>
+                <td style="text-align: right;">
+                    <button class="row-action-btn" title="Editar costo"
+                            hx-get="/ui/productos/form?id={{ producto.productoId }}"
+                            hx-target="#id-main"
+                            hx-select="#id-main"
+                            hx-push-url="true">
+                        <i class="fas fa-pen"></i>
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+
+    <div class="table-card chart-card alertas-card">
+        <div class="alertas-card-head">
+            <div>
+                <h3 class="chart-title"><i class="fas fa-box-open"></i> Stock dormido</h3>
+                <p class="chart-subtitle">
+                    Tienen stock pero no tuvieron ventas en los últimos 30 días.
+                    Valor inmovilizado: <strong>{{ alertas.valorStockDormidoTexto }}</strong>.
+                </p>
+            </div>
+            <div class="alertas-card-head-actions">
+                <span class="alertas-card-count">{{ alertas.productosSinMovimiento.size() }}</span>
+                <a class="btn-ghost alertas-report-link" href="/ui/reportes/sin-movimiento"
+                   hx-get="/ui/reportes/sin-movimiento" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)">Ver reporte</a>
+            </div>
+        </div>
+
+        {% if alertas.productosSinMovimiento.isEmpty() %}
+        <div class="alertas-ok"><i class="fas fa-circle-check"></i> No hay stock dormido.</div>
+        {% else %}
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Producto</th>
+                <th>SKU</th>
+                <th>Stock</th>
+                <th>Costo</th>
+                <th>Valor en stock</th>
+                <th>Última venta</th>
+                <th style="text-align: right;">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for producto in alertas.productosSinMovimiento %}
+            <tr>
+                <td><strong>{{ producto.nombre }}</strong></td>
+                <td>{{ producto.sku }}</td>
+                <td>{{ producto.stock }}</td>
+                <td>{{ producto.costoActualTexto }}</td>
+                <td>{{ producto.valorStockTexto }}</td>
+                <td>{{ producto.ultimaVenta }}</td>
+                <td style="text-align: right;">
+                    <button class="row-action-btn" title="Editar producto"
+                            hx-get="/ui/productos/form?id={{ producto.productoId }}"
+                            hx-target="#id-main"
+                            hx-select="#id-main"
+                            hx-push-url="true">
+                        <i class="fas fa-pen"></i>
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+
+    {% endif %}
+</div>
+{% endblock %}

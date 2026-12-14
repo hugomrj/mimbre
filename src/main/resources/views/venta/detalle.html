@@ -68,6 +68,32 @@
         </tbody>
     </table>
 
+    {% if venta.pagos.size() > 0 %}
+    <h3 style="font-size: 1rem; margin: 0 0 12px; color: var(--dark-text);">Pagos</h3>
+    <table class="data-table" style="margin-bottom: 24px;">
+        <thead>
+        <tr>
+            <th>Medio</th>
+            <th style="text-align: right;">Monto</th>
+            <th>Referencia</th>
+            <th style="text-align: right;">Efectivo recibido</th>
+            <th style="text-align: right;">Vuelto</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for p in venta.pagos %}
+        <tr>
+            <td><strong>{{ p.formaPagoNombre }}</strong></td>
+            <td style="text-align: right;">{{ p.montoMiles }}</td>
+            <td>{{ p.referencia | default('-') }}</td>
+            <td style="text-align: right;">{% if p.esEfectivo %}{{ p.montoRecibidoMiles }}{% else %}-{% endif %}</td>
+            <td style="text-align: right;">{% if p.esEfectivo %}{{ p.vueltoMiles }}{% else %}-{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
     <!-- Resumen Total -->
     <div style="display: flex; justify-content: flex-end; align-items: center; gap: 16px; font-size: 1.25rem;">
         <span style="color: var(--dark-text-muted);">Total de la Venta:</span>

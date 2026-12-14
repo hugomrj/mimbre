@@ -52,7 +52,7 @@ o las reglas de negocio, actualizá `CONTEXT.md` en el mismo commit.
 ```bash
 ./mvnw mn:run                 # desarrollo (http://localhost:8000)
 ./mvnw compile                # compilar
-./mvnw test                   # tests JUnit 5 (12 tests)
+./mvnw test                   # tests JUnit 5 (30 tests)
 ./mvnw clean package          # JAR sombreado en target/mimbre-0.1.jar
 python build.py               # package + jpackage → release/Mimbre
 ./mvnw validate               # enforcer
@@ -80,25 +80,27 @@ src/main/java/com/app/
 ├── AppPaths.java                 # rutas estables: ~/.mimbre/data y backups
 ├── LegacyDataMigrator.java       # migra ./data o ./target/data a ~/.mimbre
 ├── DatabaseInitializer.java      # base plantilla, seed 1 vez, backup
-├── BackupService.java            # copia la base a ~/.mimbre/backups
+├── BackupService.java            # backup online H2 (BACKUP TO) en ~/.mimbre/backups
 ├── DemoDataSeeder.java           # 10 categorías, 10 proveedores, 15 clientes, 49 productos
 ├── HomeController.java           # GET / → dashboard
 ├── cliente/{controller,dto,model,repository,service}
 ├── compra/{controller,dto,model,repository,service}
 ├── dashboard/{controller,dto}
+├── forma_pago/{controller,dto,model,repository,service}
 ├── exception/                    # BusinessException, ResourceNotFoundException,
 │                                 # StockInsuficienteException, GlobalExceptionHandler
 ├── movimiento_stock/{dto,model,repository,service}
 ├── producto/{controller,dto,model,repository,service}
 ├── secuencia/{model,repository,service}
 ├── producto_categoria/{controller,dto,model,repository,service}
+├── pos/controller/PosUiController.java  # /ui/pos
 ├── proveedor/                    # controller, dto, model, repository, service
 ├── utils/DevSeedController.java  # endpoints de datos masivos (solo dev)
 └── venta/{controller,dto,model,repository,service}
 
 src/main/resources/
 ├── application.properties        # puerto 8000, H2, Flyway, backup, estáticos
-├── db/migration/                 # Flyway: V1 baseline, V2 fecha, V3 integridad, V4 categoría, V5 kardex, V6 secuencias, V7 proveedor opcional
+├── db/migration/                 # Flyway: V1 baseline, V2 fecha, V3 integridad, V4 categoría, V5 kardex, V6 secuencias, V7–V10 proveedor, precios, POS y pagos
 ├── views/                        # Pebble: layout.html + <feature>/*.html + fragments/
 └── public/                       # css/, js/, vendor/ (htmx, chartjs, fontawesome, ...)
 ```
@@ -147,6 +149,9 @@ Para agregar o modificar un feature, seguí este orden:
   los montos del cliente más allá del precio unitario enviado.
 - **Estados**: `"COMPLETADA"` / `"ANULADA"`. **Condiciones**: `"Contado"` /
   `"Crédito"`.
+- **Pagos**: catálogo `forma_pago`; pagos en `venta_pago`; el vuelto no se
+  persiste (se calcula con `monto_recibido - monto`). Ventas `Contado` exigen
+  pagos completos; las ventas `Crédito` no registran pagos en v1.
 - **Números de factura**: los genera `SecuenciaComprobanteService` (`VENTA`:
   `001-001-0000000`, `COMPRA`: `COMP-0000000`). No uses `count() + 1`.
 - **Listados**: paginados con `?page=&size=` (default 10), búsqueda con `?q=`.
@@ -169,7 +174,8 @@ Para agregar o modificar un feature, seguí este orden:
 ## 7. Invariantes del dominio (no romper)
 
 - Una venta **no puede** dejar stock negativo; se valida antes de escribir.
-- Anular una venta **repone** stock; anular una compra **lo reduce** (piso 0).
+- Anular una venta **repone** stock; anular una compra **lo reduce** y falla si
+  no hay stock suficiente, revirtiendo la operación.
 - El stock se modifica **solo** a través de `MovimientoStockService`; todo
   cambio deja una fila en `movimiento_stock` en la misma transacción.
 - Una venta/compra debe tener al menos un detalle.
@@ -207,8 +213,10 @@ Para agregar o modificar un feature, seguí este orden:
   que mantiene el proceso vivo.
 - **Base en `~/.mimbre/data`**: sobrevive a `mvn clean`; no la borres a mano.
   `LegacyDataMigrator` copia una sola vez desde `./data` o `target/data`.
-- **Tests**: hay 12 (humo, baseline, migración, tres de integridad, seed, kardex, dos de numeración y dos de proveedor). Si agregás
-  lógica, sumá tests en `src/test/java` con JUnit 5 + Micronaut Test.
+- **Tests**: hay 30 (humo, baseline, migración, integridad, seed, kardex, numeración,
+  proveedor, reportes, validaciones de venta/compra, pagos/código de barras,
+  dashboard, alertas, backup y restauración). Si
+  agregás lógica, sumá tests en `src/test/java` con JUnit 5 + Micronaut Test.
 
 ## 9. Verificación antes de terminar
 

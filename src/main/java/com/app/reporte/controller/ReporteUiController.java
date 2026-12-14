@@ -12,6 +12,7 @@ import io.micronaut.http.annotation.PathVariable;
 import io.micronaut.http.annotation.QueryValue;
 import io.micronaut.views.View;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -31,10 +32,9 @@ public class ReporteUiController {
         this.reporteService = reporteService;
     }
 
-    @View("reportes/hub")
     @Get
-    public Map<String, Object> hub() {
-        return Map.of();
+    public HttpResponse<?> hub() {
+        return HttpResponse.redirect(URI.create("/ui/reportes/resumen"));
     }
 
     @View("reportes/reporte")

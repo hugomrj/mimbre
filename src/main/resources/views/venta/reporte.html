@@ -76,6 +76,32 @@
         </tbody>
     </table>
 
+    {% if venta.pagos.size() > 0 %}
+    <div class="reporte-subtitulo">Pagos</div>
+    <table class="reporte-tabla reporte-tabla--pagos">
+        <thead>
+        <tr>
+            <th>Medio</th>
+            <th class="num">Monto</th>
+            <th>Referencia</th>
+            <th class="num">Recibido</th>
+            <th class="num">Vuelto</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for p in venta.pagos %}
+        <tr>
+            <td>{{ p.formaPagoNombre }}</td>
+            <td class="num">{{ p.montoMiles }}</td>
+            <td>{{ p.referencia | default('-') }}</td>
+            <td class="num">{% if p.esEfectivo %}{{ p.montoRecibidoMiles }}{% else %}-{% endif %}</td>
+            <td class="num">{% if p.esEfectivo %}{{ p.vueltoMiles }}{% else %}-{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
     <div class="reporte-total">
         <span>Total de la venta</span>
         <strong>{{ venta.montoTotalMiles }}</strong>

@@ -5,8 +5,8 @@
 > bloquea. Contexto del sistema: `CONTEXT.md`. Reglas de trabajo: `AGENTS.md`.
 > Plan por hitos y revisiones: `PLAN.md`. Traspaso de sesión: `PROCESS.md`.
 
-**Última actualización:** 2026-11-25 · **Versión:** 1.0 · **Rama:** `main` · **Commit v1:** `e27bee7`
-**Tests:** 13 · **Cobertura:** sin medir
+**Última actualización:** 2026-12-14 · **Versión:** 1.0 · **Rama:** `main` · **Commit v1:** `e27bee7`
+**Tests:** 30 · **Cobertura:** sin medir
 
 ---
 
@@ -20,12 +20,12 @@
 |---|---|
 | **¿Qué es el proyecto?** | **Mimbre**: gestión comercial de escritorio para un pequeño negocio paraguayo (productos, categorías, clientes, proveedores, ventas, compras, stock y dashboard). Java 21 + Micronaut 4.8 + H2 + Pebble/HTMX, offline en `http://localhost:8000`. |
 | **¿En qué fase está?** | **v1.0 cerrada como base operativa interna.** M0–M3 aprobados, más dashboard, reportes, backups y configuración. Caja, cobranzas, gastos y devoluciones quedan para **v2**. |
-| **¿Qué está terminado y usable?** | CRUD de productos, categorías, clientes y proveedores; precios de venta y compra; ventas y compras; kardex; anulaciones; dashboard; reportes con CSV; búsqueda global; ajuste de stock con motivo; configuración, backups, restauración y borrado seguro; build multiplataforma. |
-| **¿Qué estoy haciendo ahora?** | **Cierre de v1.0.** Código y documentación listos para commit y push. La v2 está planificada pero no iniciada. |
-| **¿Cuál es la próxima acción concreta?** | Commitear y etiquetar v1.0. Después, iniciar **v2 por M4 — Caja**, seguido de formas de pago y cobranzas. |
+| **¿Qué está terminado y usable?** | CRUD de productos, categorías, clientes y proveedores; precios de venta y compra; ventas y compras; kardex; anulaciones; pagos mixtos y vuelto en Ventas; **POS por código de barras**; dashboard con 4 KPIs y gráficos monocromos; reportes con CSV; búsqueda global; ajuste de stock con motivo; configuración, backups, restauración y borrado seguro; build multiplataforma. |
+| **¿Qué estoy haciendo ahora?** | **Dashboard rediseñado:** 4 tarjetas KPI, reposición sugerida con días de cobertura, mejor día/franja de venta, ventas por categoría, medios de pago, ventas/ganancia, top productos y paleta monocroma tomada de `--chart-1..5`. El **centro de alertas** está en `/ui/alertas`, accesible desde la campana de la barra superior. |
+| **¿Cuál es la próxima acción concreta?** | Revisar el dashboard y avanzar con el cierre de v1 (versión/build/docs, anulación de ventas pagadas y backup). Después, iniciar **v2 por M4 — Caja**. |
 | **¿Qué me bloquea?** | Nada. |
 | **¿Qué decisión está pendiente?** | Orden fino de v2. Recomendación registrada: Caja → formas de pago → Cobranzas → Gastos. |
-| **¿Qué NO asumir?** | Que hay caja, cobranzas, gastos o devoluciones: **no las hay en v1**. Kardex, secuencias, reportes, backups y ajuste de stock sí. El login no existe por diseño. |
+| **¿Qué NO asumir?** | Que hay caja, cobranzas, gastos o devoluciones: **no las hay en v1**. Kardex, secuencias, reportes, backups, pagos de venta y POS sí. El login no existe por diseño. |
 | **¿Dónde toco si...?** | Ver `AGENTS.md` §4 (mapa del código) y §5 (anatomía de un feature). |
 | **¿Cómo sé que terminé?** | Criterio del hito en `PLAN.md` + checklist de `AGENTS.md` §9. |
 
@@ -75,9 +75,9 @@
 | Java / Micronaut | 21 / 4.8.0 |
 | Base de datos | H2 en `~/.mimbre/data/database.mv.db` (backups en `~/.mimbre/backups`) |
 | Puerto | 8000 |
-| Tests | 13 (humo, baseline, migración, integridad, seed, kardex, numeración, proveedor y precios) |
+| Tests | 30 (humo, baseline, migración, integridad, seed, kardex, numeración, proveedor, reportes, validaciones, pagos/código de barras, dashboard, alertas, backup y restauración) |
 | Distribución | `jpackage` app-image (Win/Linux/macOS) vía `build.py` + CI |
-| Último commit | `75e225f` + v1 sin commitear |
+| Último commit | `d2ba73d` + correcciones de v1 sin commitear |
 
 ---
 
@@ -158,6 +158,17 @@
 
 ### Base de datos y calidad
 
+- [x] **Dashboard paso 1** (2026-12-14): de 8 tarjetas KPI a 4 tarjetas (ventas del mes con hoy y variación, ganancia estimada con margen y aviso de productos sin costo, ticket promedio con facturas, bajo stock); compras/inventario/catálogo en franja secundaria; colores de gráficos tomados de `--chart-1..5` del tema, categorías agrupadas en top 4 + Otros y refresco al cambiar tema/paleta. Test `DashboardTest`.
+- [x] **Dashboard paso 2** (2026-12-14): ventas por categoría en barras monocromas, gráfico de medios de pago, ventas y ganancia estimada de 6 meses y top productos con importe/unidades. El aviso de productos sin costo pasó a una sección de alertas. Test `DashboardTest`.
+- [x] **Dashboard paso 3** (2026-12-14): reposición sugerida con promedio diario y días de cobertura, alerta de stock dormido con valor inmovilizado y nombres, e insights de mejor día y mejor franja horaria. Test `DashboardTest`.
+- [x] **Alertas del dashboard en tarjeta** (2026-12-14): la sección de alertas usa el mismo marco que los gráficos, con enlaces a Productos y al reporte Sin movimiento; se corrigió la pluralización.
+- [x] **Centro de alertas** (2026-12-14): página propia `/ui/alertas` y API `/api/alertas` con productos sin costo y stock dormido en detalle; campana en la barra superior; la paleta pasó al pie del menú lateral. Test `AlertaTest`.
+- [x] **Paleta Grafito y adaptación por tema** (2026-12-14): se agregó la sexta paleta Grafito; cada paleta ahora define `--primary-base` y el primary efectivo se aclara/oscurece según el tema para conservar contraste.
+- [x] **Reportes en el menú** (2026-12-14): los 11 reportes pasaron del hub de tarjetas a un submenú desplegable de Reportes en la barra lateral; `/ui/reportes` redirige a Resumen ejecutivo y se quitó el botón “Reportes” del encabezado de cada reporte.
+- [x] **POS, pagos y código de barras v1** (2026-12-14): `V10` agrega `producto.codigo_barras`, `forma_pago` y `venta_pago`; POS en dos pasos (código de barras/carga manual; cliente y pago integrados con efectivo por defecto, pagos mixtos y vuelto calculado); pagos mixtos también en Ventas. Tests `PosPagosTest`.
+- [x] **Reportes reales** (2026-12-14): ventas y compras excluyen anulados de totales y ticket promedio, muestran KPI de anuladas; margen y ventas por producto conservan costo/categoría de productos inactivos. Test `ReportesTest`.
+- [x] **Backup y restauración seguros** (2026-12-14): backup consistente con `BACKUP TO` en `.zip`, compatibilidad con `.mv.db`, copia previa de la base antes de restaurar y vuelta atrás si falla. Tests `BackupServiceTest` y `DatabaseMaintenanceTest`.
+- [x] **Validaciones de venta y compra** (2026-12-14): DTOs y API con `@Valid`, servicios validan producto, cantidad, condición y cliente; stock agregado por producto; un número manual válido sincroniza la secuencia. Test `VentaCompraValidacionTest`.
 - [x] **M0 — Base segura** (2026-11-23): Flyway V1/V2, baseline, backup automático, `database_empty` completa y 2 tests. Aprobado al continuar con M1.
 - [x] **M1 — Integridad** (2026-11-23): datos en `~/.mimbre`, V3, soft delete, categoría FK (V4) y 7 tests. Aprobado al continuar con M2.
 - [x] **M2 — Kardex** (2026-11-23): V5, movimientos, costo promedio, stock mínimo y 8 tests. Aprobado al continuar con M3.
@@ -228,6 +239,7 @@
 - **2026-11-23 — Sin ORM JPA.** Micronaut Data JDBC directo. Motivo: menos magia, SQL predecible.
 - **2026-11-23 — Frontend sin bundler.** Pebble + HTMX + JS vanilla y assets locales. Motivo: offline y cero toolchain de npm.
 - **2026-11-23 — Snapshot en detalles de venta/compra.** Se copian nombre y precio. Motivo: la factura histórica no debe cambiar si cambia el producto.
+- **2026-12-14 — Pagos en v1 sin caja.** `forma_pago` y `venta_pago` guardan los pagos de la venta; el vuelto no se persiste (se calcula con `montoRecibido - monto`). POS y ventas de contado admiten medios mixtos; las ventas a crédito no registran pagos hasta Cobranzas (v2).
 
 ---
 
@@ -235,6 +247,18 @@
 
 | Fecha | Qué | Referencia |
 |---|---|---|
+| 2026-12-14 | Se agregó la paleta Grafito y el color principal de todas las paletas ahora se adapta suavemente al tema oscuro/claro | 30 tests en verde |
+| 2026-12-14 | Centro de alertas en página propia, campana en la barra superior y paleta movida al pie del menú lateral | 30 tests en verde |
+| 2026-12-14 | “Ingresos por día” y “Ventas y ganancia estimada” pasaron a una fila 50/50 en el dashboard | 29 tests en verde |
+| 2026-12-14 | Alertas del dashboard convertidas en tarjeta, con enlaces a Productos y al reporte Sin movimiento | 29 tests en verde |
+| 2026-12-14 | Reportes movidos al submenú lateral; hub de tarjetas eliminado y `/ui/reportes` redirige a Resumen ejecutivo | 29 tests en verde |
+| 2026-12-14 | Cyan restaurado como paleta principal; Sunset eliminado; Bordó queda como opción y Violeta se mantiene | 29 tests en verde |
+| 2026-12-14 | Dashboard paso 3: reposición con días de stock, alerta de stock dormido y mejor día/franja de ventas | 29 tests en verde |
+| 2026-12-14 | Paleta principal reemplazada por Bordó (#B84A5C); icono de bandeja, glow de tarjetas KPI y colores de gráficos actualizados | 29 tests en verde |
+| 2026-12-14 | Dashboard paso 2: medios de pago, categorías en barras, ventas/ganancia y top productos con importe | 29 tests en verde |
+| 2026-12-14 | Dashboard paso 1: 4 tarjetas KPI, aviso de productos sin costo, variación mensual y gráficos con paleta monocroma del tema | 29 tests en verde |
+| 2026-12-14 | POS v1: código de barras, carga manual, cliente con alta rápida, pagos mixtos y vuelto; pagos agregados a Ventas | 28 tests en verde |
+| 2026-12-14 | Cierre de v1: reportes reales (anulados e inactivos), backup/restauración segura con copia previa y validaciones de venta/compra | 23 tests en verde |
 | 2026-11-25 | v1.0 cerrada: precios venta/compra, reportes, configuración, backups, restauración/borrado, ajuste de stock, bajo stock accionable, presets de fecha y paleta de gráficos | v1.0 |
 | 2026-11-25 | Alcance de v2 registrado: Caja, Cobranzas, Gastos/ganancia real, CxP, Devoluciones y costo histórico de venta | PLAN §9 |
 | 2026-11-24 | Fix Proveedores: campos opcionales; `V7` quita `NOT NULL` de la tabla vieja y se normalizan RUC/email vacíos | UI |

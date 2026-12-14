@@ -1,0 +1,246 @@
+{% extends "layout.html" %}
+
+{% block navbar_title %}Punto de venta{% endblock %}
+
+{% block content %}
+<div class="page-view page-view--wide" id="posApp">
+    <div data-page-title="Punto de venta"></div>
+
+    <div class="pos-header">
+        <div>
+            <h2 class="pos-title">Puesto</h2>
+        </div>
+        <div class="pos-steps" id="posSteps">
+            <span class="pos-step-item active" data-pos-step="1"><span class="pos-step-num">1</span> Productos</span>
+            <span class="pos-step-sep">/</span>
+            <span class="pos-step-item" data-pos-step="2"><span class="pos-step-num">2</span> Cliente y pago</span>
+        </div>
+    </div>
+
+    <section id="posStep1" class="pos-step">
+        <div class="table-card pos-card">
+            <div class="pos-scan-row">
+                <div class="pos-scan-field">
+                    <label class="form-label" for="posCodigo">Código de barras</label>
+                    <input type="text" id="posCodigo" class="form-control pos-barcode-input"
+                           autocomplete="off">
+                </div>
+                <div class="pos-qty-field">
+                    <label class="form-label" for="posCantidad">Cantidad</label>
+                    <input type="number" id="posCantidad" value="1" min="1" class="form-control">
+                </div>
+                <button type="button" class="btn-outline pos-manual-btn" id="posCargaManualBtn">
+                    <i class="fas fa-plus"></i> Carga manual
+                </button>
+            </div>
+            <div class="pos-hint">Escaneá o escribí el código de barras: se agrega automáticamente
+                (también podés presionar Enter). La cantidad se aplica al próximo producto.</div>
+
+            <div class="pos-empty" id="posSinItems">
+                Sin ítems. Escaneá un código o usá "Carga manual" para buscar el producto.
+            </div>
+            <div class="pos-items-wrap" id="posItemsWrap" style="display: none;">
+                <table class="data-table pos-items-table">
+                    <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th style="text-align: center;">Cantidad</th>
+                        <th style="text-align: right;">Precio</th>
+                        <th style="text-align: right;">Subtotal</th>
+                        <th style="text-align: center;">Stock</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody id="posItemsBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="pos-footer-card">
+            <div class="pos-total"><span>Total</span><strong id="posTotal">0</strong></div>
+            <div class="pos-actions">
+                <button type="button" class="btn-ghost" id="posCancelarBtn">Cancelar</button>
+                <button type="button" class="btn-add" id="posContinuarBtn">
+                    Continuar a cliente y pago <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section id="posStep2" class="pos-step" style="display: none;">
+        <div class="table-card pos-card">
+            <div class="pos-section-title">Cliente</div>
+            <div class="pos-client-row">
+                <div class="pos-client-field">
+                    <label class="form-label" for="posCliente">Cliente</label>
+                    <select id="posCliente" class="form-control vanilla-select" required>
+                        <option value="" disabled selected>Seleccione un cliente</option>
+                        {% for c in clientes %}
+                        <option value="{{ c.id }}">{{ c.nombre }}{% if c.rucDocumento %} - {{ c.rucDocumento }}{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="button" class="btn-outline" id="posNuevoClienteBtn">
+                    <i class="fas fa-user-plus"></i> Nuevo cliente
+                </button>
+            </div>
+        </div>
+
+        <div class="table-card pos-card">
+            <div class="pago-panel" data-pago-panel id="pagoPanelPos">
+                <div class="pago-panel-header">
+                    <div>
+                        <div class="pago-title">Pago</div>
+                        <div class="pago-hint">El pago por defecto es en efectivo. En efectivo el monto se calcula automáticamente; agregá otro pago solo si es mixto.</div>
+                    </div>
+                    <button type="button" class="btn-outline pago-add-btn" data-pago-agregar-fila>
+                        <i class="fas fa-plus"></i> Agregar pago
+                    </button>
+                </div>
+                <template data-pago-formas>
+                    {% for fp in formasPago %}
+                    <option value="{{ fp.id }}"
+                            data-nombre="{{ fp.nombre }}"
+                            data-es-efectivo="{{ fp.esEfectivo }}">{{ fp.nombre }}</option>
+                    {% endfor %}
+                </template>
+                <div class="pago-tabla-wrap">
+                    <table class="data-table pago-tabla">
+                        <thead>
+                        <tr>
+                            <th>Medio</th>
+                            <th>Monto aplicado</th>
+                            <th>Referencia</th>
+                            <th>Efectivo recibido</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody data-pago-rows></tbody>
+                    </table>
+                </div>
+                <div class="pago-resumen">
+                    <span>Total <strong data-pago-total>0</strong></span>
+                    <span>Pagado <strong data-pago-pagado>0</strong></span>
+                    <span>Saldo <strong data-pago-saldo>0</strong></span>
+                    <span>Vuelto <strong data-pago-vuelto>0</strong></span>
+                </div>
+            </div>
+        </div>
+        <div class="pos-footer-card">
+            <div class="pos-total"><span>Total</span><strong id="posTotal2">0</strong></div>
+            <div class="pos-actions">
+                <button type="button" class="btn-ghost" id="posVolver1Btn">Volver a productos</button>
+                <button type="button" class="btn-add" id="posConfirmarBtn">
+                    <i class="fas fa-check"></i> Confirmar venta
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section id="posSuccess" class="pos-step" style="display: none;">
+        <div class="table-card pos-success">
+            <div class="pos-success-icon"><i class="fas fa-check-circle"></i></div>
+            <h3>Venta registrada</h3>
+            <p class="pos-success-number">Factura <strong id="posFacturaNumero"></strong></p>
+            <p class="pos-success-total">Total <strong id="posSuccessTotal"></strong></p>
+            <div class="pos-actions pos-actions--center">
+                <button type="button" class="btn-add" id="posNuevaVentaBtn">
+                    <i class="fas fa-plus"></i> Nueva venta
+                </button>
+                <button type="button" class="btn-ghost" id="posVerDetalleBtn">
+                    <i class="fas fa-eye"></i> Ver detalle
+                </button>
+                <button type="button" class="btn-ghost" id="posImprimirBtn">
+                    <i class="fas fa-print"></i> Imprimir
+                </button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- CARGA MANUAL DE PRODUCTO -->
+<div id="posModalManual" class="modal-overlay">
+    <div class="modal-container modal-container--medium modal-container--producto">
+        <div class="modal-header">
+            <div class="modal-title">
+                <i class="fas fa-search" style="color: var(--primary);"></i> Carga manual de producto
+            </div>
+            <button type="button" class="modal-close-btn" id="posCerrarManualBtn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div>
+                <label class="form-label" for="posSelectProducto">Producto</label>
+                <select id="posSelectProducto" class="form-control vanilla-select">
+                    <option value="" disabled selected>Seleccione un producto</option>
+                    {% for p in productos %}
+                    <option value="{{ p.id }}"
+                            data-nombre="{{ p.nombre }}"
+                            data-precio="{{ p.precioVenta }}"
+                            data-stock="{{ p.stock }}"
+                            data-stock-minimo="{{ p.stockMinimo }}">
+                        {{ p.nombre }} ({{ p.sku }}) - Stock {{ p.stock }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="cantidad-group">
+                <label class="form-label" for="posCantidadManual">Cantidad</label>
+                <input type="number" id="posCantidadManual" value="1" min="1"
+                       class="form-control cantidad-input">
+            </div>
+        </div>
+        <div class="modal-footer modal-footer--izquierda">
+            <button type="button" class="btn-ghost" id="posCancelarManualBtn">Cancelar</button>
+            <button type="button" class="btn-add" id="posAgregarManualBtn">
+                <i class="fas fa-check"></i> Agregar producto
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- NUEVO CLIENTE -->
+<div id="posModalCliente" class="modal-overlay">
+    <div class="modal-container modal-container--wide modal-container--cliente">
+        <div class="modal-header">
+            <div class="modal-title">
+                <i class="fas fa-user-plus" style="color: var(--primary);"></i> Nuevo cliente
+            </div>
+            <button type="button" class="modal-close-btn" id="posCerrarClienteBtn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="posFormCliente" class="form-container" autocomplete="off">
+                <div class="form-group col-full">
+                    <label class="form-label" for="posClienteNombre">Nombre</label>
+                    <input type="text" id="posClienteNombre" name="nombre" required class="form-control">
+                </div>
+                <div class="form-group col-3">
+                    <label class="form-label" for="posClienteRuc">RUC / Documento</label>
+                    <input type="text" id="posClienteRuc" name="rucDocumento" required class="form-control">
+                </div>
+                <div class="form-group col-3">
+                    <label class="form-label" for="posClienteTelefono">Teléfono</label>
+                    <input type="text" id="posClienteTelefono" name="telefono" required class="form-control">
+                </div>
+                <div class="form-group col-3">
+                    <label class="form-label" for="posClienteEmail">Email</label>
+                    <input type="email" id="posClienteEmail" name="email" required class="form-control">
+                </div>
+                <div class="form-group col-3">
+                    <label class="form-label" for="posClienteDireccion">Dirección</label>
+                    <input type="text" id="posClienteDireccion" name="direccion" class="form-control">
+                </div>
+            </form>
+            <div id="posClienteError" class="pos-form-error"></div>
+        </div>
+        <div class="modal-footer modal-footer--izquierda">
+            <button type="button" class="btn-ghost" id="posCancelarClienteBtn">Cancelar</button>
+            <button type="submit" form="posFormCliente" class="btn-add" id="posGuardarClienteBtn">
+                <i class="fas fa-check"></i> Guardar cliente
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -2,6 +2,8 @@ package com.app.venta.dto;
 
 import com.app.utils.FormatoNumero;
 import io.micronaut.serde.annotation.Serdeable;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -19,7 +21,13 @@ public class VentaDto {
     private BigDecimal montoTotal;
     private String estado;
     private LocalDateTime fechaAnulacion;
+
+    @NotEmpty(message = "La venta debe contener al menos un producto.")
+    @Valid
     private List<VentaDetalleDto> detalles = new ArrayList<>();
+
+    @Valid
+    private List<VentaPagoDto> pagos = new ArrayList<>();
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -52,4 +60,7 @@ public class VentaDto {
 
     public List<VentaDetalleDto> getDetalles() { return detalles; }
     public void setDetalles(List<VentaDetalleDto> detalles) { this.detalles = detalles; }
+
+    public List<VentaPagoDto> getPagos() { return pagos; }
+    public void setPagos(List<VentaPagoDto> pagos) { this.pagos = pagos; }
 }

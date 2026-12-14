@@ -1,5 +1,5 @@
 MIMBRE — VERSIONES
-Actualizado: 2026-11-25
+Actualizado: 2026-12-14
 Versión actual: 1.0.2
 
 ============================================================
@@ -10,10 +10,11 @@ Es una versión local, monousuario y sin login, pensada para
 control interno de una pyme pequeña.
 
 INCLUYE
-- Productos con precio de venta, precio de compra, stock y stock mínimo.
+- Productos con precio de venta, precio de compra, stock, stock mínimo y código de barras.
 - Categorías de productos.
 - Clientes y proveedores.
-- Ventas con precio editable y numeración automática.
+- Ventas con precio editable, numeración automática y pagos (efectivo, tarjeta de crédito, tarjeta de débito y transferencia), incluidos pagos mixtos y vuelto.
+- POS (punto de venta) por código de barras o carga manual: cliente, varios medios de pago y vuelto.
 - Compras con precio editable y costo promedio.
 - Kardex: todos los movimientos de stock quedan registrados.
 - Ajuste de stock con motivo.
@@ -42,8 +43,8 @@ INCLUYE
 
 LIMITACIONES DE LA VERSIÓN 1
 - No tiene caja diaria ni arqueo.
-- No tiene formas de pago ni cálculo de vuelto.
 - No tiene cuentas por cobrar reales para ventas a crédito.
+- Las ventas a crédito no registran cobros ni pagos parciales.
 - No tiene cuentas por pagar.
 - No tiene gastos ni ganancia real.
 - No tiene devoluciones parciales.
@@ -59,7 +60,7 @@ Sirve como control interno si el negocio:
 - no vende a crédito o lleva esas cuentas aparte.
 
 No se recomienda como único sistema de mostrador si se
-necesita caja, vuelto, cobranzas o facturación legal.
+necesita caja, cobranzas, ticket térmico o facturación legal.
 
 ============================================================
 VERSIÓN 2 — PLANIFICADA
@@ -74,9 +75,8 @@ PRIORIDAD ALTA
    - apertura y cierre de turno;
    - movimientos de caja;
    - arqueo y diferencia.
-2. Formas de pago y vuelto:
-   - efectivo, transferencia y tarjeta;
-   - cálculo de vuelto.
+2. Caja y medios de pago:
+   - integrar los pagos mixtos y el vuelto ya registrados en v1 al arqueo de caja.
 3. Venta rápida:
    - consumidor final;
    - descuentos;
@@ -94,7 +94,7 @@ PRIORIDAD ALTA
 
 PRIORIDAD MEDIA
 7. Devoluciones parciales de ventas.
-8. Código de barras y lector.
+8. Impresión de etiquetas con código de barras.
 9. Importación de productos desde CSV.
 10. Reportes avanzados:
     - caja;
@@ -124,7 +124,7 @@ ORDEN SUGERIDO PARA LA VERSIÓN 2
 ============================================================
 
 1. Caja.
-2. Formas de pago, vuelto y consumidor final.
+2. Consumidor final y cierre de caja con los medios de pago ya cargados.
 3. Cobranzas / cuentas por cobrar.
 4. Gastos y ganancia real.
 5. Compras a crédito / cuentas por pagar.

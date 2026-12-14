@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -27,8 +26,9 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Copia la base H2 a ./backups al arrancar y borra los respaldos vencidos.
- * Se invoca desde DatabaseInitializer para asegurar que la base ya exista.
+ * Crea respaldos consistentes de la base H2 con el comando BACKUP TO y borra
+ * los respaldos vencidos. Los respaldos nuevos son archivos .zip; los .mv.db
+ * antiguos se siguen listando y restaurando por compatibilidad.
  */
 @Singleton
 public class BackupService {
@@ -39,18 +39,15 @@ public class BackupService {
 
     private final DataSource dataSource;
     private final boolean enabled;
-    private final Path source;
     private final Path backupDir;
     private final int retentionDays;
 
     public BackupService(DataSource dataSource,
                          @Value("${app.backup.enabled:true}") boolean enabled,
-                         @Value("${app.backup.source:./data/database.mv.db}") String source,
                          @Value("${app.backup.dir:./backups}") String backupDir,
                          @Value("${app.backup.retention-days:30}") int retentionDays) {
         this.dataSource = dataSource;
         this.enabled = enabled;
-        this.source = Paths.get(source);
         this.backupDir = Paths.get(backupDir);
         this.retentionDays = retentionDays;
     }
@@ -69,27 +66,38 @@ public class BackupService {
         if (!enabled) {
             return;
         }
-        if (!Files.isRegularFile(source)) {
-            LOG.debug("Todavia no hay base para respaldar: {}", source.toAbsolutePath());
+
+        try {
+            Files.createDirectories(backupDir);
+        } catch (IOException e) {
+            LOG.warn("No se pudo preparar la carpeta de backups: {}", e.getMessage());
             return;
         }
+
+        Path destino = backupDir.resolve("database-" + LocalDateTime.now().format(STAMP) + ".zip");
         try {
-            // Fuerza a H2 a bajar los cambios a disco antes de copiar el archivo.
             try (Connection conn = dataSource.getConnection();
                  Statement stmt = conn.createStatement()) {
-                stmt.execute("CHECKPOINT");
-            } catch (SQLException e) {
-                LOG.warn("No se pudo hacer CHECKPOINT antes del backup: {}", e.getMessage());
+                // BACKUP TO usa el mecanismo consistente de H2: no copia el
+                // archivo abierto a mano, por lo que no se corrompe si hay escrituras.
+                stmt.execute("BACKUP TO '" + rutaSql(destino) + "'");
             }
+        } catch (SQLException e) {
+            LOG.warn("No se pudo crear el backup de la base: {}", e.getMessage());
+            try {
+                Files.deleteIfExists(destino);
+            } catch (IOException ignored) {
+                // Deja el archivo parcial para diagnóstico si no se puede borrar.
+            }
+            return;
+        }
 
-            Files.createDirectories(backupDir);
-            Path destino = backupDir.resolve("database-" + LocalDateTime.now().format(STAMP) + ".mv.db");
-            Files.copy(source, destino, StandardCopyOption.REPLACE_EXISTING);
-            LOG.info("Backup de la base creado en {}", destino.toAbsolutePath());
-            depurarDuplicadosDeHoy();
+        LOG.info("Backup de la base creado en {}", destino.toAbsolutePath());
+        depurarDuplicadosDeHoy();
+        try {
             borrarAntiguos();
         } catch (IOException e) {
-            LOG.warn("No se pudo crear el backup de la base: {}", e.getMessage());
+            LOG.warn("No se pudieron depurar los backups vencidos: {}", e.getMessage());
         }
     }
 
@@ -100,7 +108,7 @@ public class BackupService {
         try (Stream<Path> archivos = Files.list(backupDir)) {
             return archivos
                     .filter(p -> p.getFileName().toString().startsWith("database-"))
-                    .filter(p -> p.getFileName().toString().endsWith(".mv.db"))
+                    .filter(BackupService::esBackup)
                     .sorted(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed())
                     .map(this::toDto)
                     .toList();
@@ -111,12 +119,13 @@ public class BackupService {
     }
 
     public boolean prepararRestauracion(String archivo) {
-        if (archivo == null || !archivo.startsWith("database-") || !archivo.endsWith(".mv.db")) {
+        if (archivo == null || !archivo.startsWith("database-")
+                || !(archivo.endsWith(".mv.db") || archivo.endsWith(".zip"))) {
             return false;
         }
         Path base = backupDir.toAbsolutePath().normalize();
         Path origen = backupDir.resolve(archivo).normalize();
-        if (!origen.startsWith(base) || !Files.isRegularFile(origen)) {
+        if (!origen.toAbsolutePath().normalize().startsWith(base) || !Files.isRegularFile(origen)) {
             return false;
         }
         try {
@@ -139,7 +148,12 @@ public class BackupService {
         String nombre = archivo.getFileName().toString();
         LocalDateTime fecha = LocalDateTime.now();
         try {
-            String sello = nombre.replace("database-", "").replace(".mv.db", "");
+            String sello = nombre.replace("database-", "");
+            if (sello.endsWith(".mv.db")) {
+                sello = sello.substring(0, sello.length() - ".mv.db".length());
+            } else if (sello.endsWith(".zip")) {
+                sello = sello.substring(0, sello.length() - ".zip".length());
+            }
             fecha = LocalDateTime.parse(sello, STAMP);
         } catch (Exception ignored) {
             try {
@@ -190,7 +204,7 @@ public class BackupService {
         try (Stream<Path> archivos = Files.list(backupDir)) {
             return archivos
                     .filter(p -> p.getFileName().toString().startsWith(prefijo))
-                    .filter(p -> p.getFileName().toString().endsWith(".mv.db"))
+                    .filter(BackupService::esBackup)
                     .toList();
         } catch (IOException e) {
             return List.of();
@@ -206,7 +220,7 @@ public class BackupService {
         try (Stream<Path> archivos = Files.list(backupDir)) {
             vencidos = archivos
                     .filter(p -> p.getFileName().toString().startsWith("database-"))
-                    .filter(p -> p.getFileName().toString().endsWith(".mv.db"))
+                    .filter(BackupService::esBackup)
                     .filter(p -> {
                         try {
                             return Files.getLastModifiedTime(p).toMillis() < limite;
@@ -220,5 +234,16 @@ public class BackupService {
             Files.deleteIfExists(p);
             LOG.info("Backup vencido eliminado: {}", p.getFileName());
         }
+    }
+
+    private static boolean esBackup(Path p) {
+        String nombre = p.getFileName().toString();
+        return nombre.endsWith(".mv.db") || nombre.endsWith(".zip");
+    }
+
+    private String rutaSql(Path destino) {
+        return destino.toAbsolutePath().toString()
+                .replace('\\', '/')
+                .replace("'", "''");
     }
 }

@@ -1,0 +1,224 @@
+/* Punto de venta */
+.pos-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.pos-title {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.pos-subtitle {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.pos-steps {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.78rem;
+}
+
+.pos-step-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.pos-step-item.active {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.pos-step-item.done {
+    color: var(--text-muted);
+}
+
+.pos-step-num {
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.pos-step-sep {
+    color: var(--border-line);
+    font-size: 0.8rem;
+}
+
+.pos-card {
+    padding: 22px 24px;
+    border: 1px solid var(--border-line);
+    margin-bottom: 16px;
+    overflow: visible;
+}
+
+.pos-card > .pago-panel {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+.pos-scan-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 130px auto;
+    gap: 16px;
+    align-items: end;
+}
+
+.pos-barcode-input {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.pos-manual-btn {
+    height: 42px;
+    white-space: nowrap;
+}
+
+.pos-hint {
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.pos-empty {
+    margin-top: 18px;
+    padding: 26px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+
+.pos-items-wrap { margin-top: 16px; }
+
+.pos-items-table thead th,
+.pos-items-table tbody td { padding: 10px 12px; }
+
+.pos-qty-input {
+    width: 72px;
+    margin: 0 auto;
+    text-align: center;
+    padding: 6px 8px;
+}
+
+.pos-stock {
+    font-weight: 700;
+    color: var(--state-success-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.pos-stock--low { color: var(--state-warning-text); }
+.pos-stock--out { color: var(--state-danger-text); }
+
+.pos-footer-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 4px 2px 18px;
+}
+
+.pos-total {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.pos-total span {
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.pos-total strong {
+    color: var(--text-main);
+    font-size: 1.55rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.pos-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.pos-actions--center { justify-content: center; }
+
+.pos-section-title {
+    margin: 0 0 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.pos-section-title:not(:first-child) { margin-top: 24px; }
+
+.pos-client-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.pos-client-field { flex: 1; min-width: 240px; }
+
+.pos-success {
+    padding: 42px 24px;
+    text-align: center;
+    border: 1px solid var(--border-line);
+    margin-bottom: 18px;
+}
+
+.pos-success-icon {
+    font-size: 2.6rem;
+    color: var(--state-success-text);
+    margin-bottom: 10px;
+}
+
+.pos-success h3 {
+    margin: 0 0 10px;
+    font-size: 1.3rem;
+    color: var(--text-main);
+}
+
+.pos-success-number,
+.pos-success-total {
+    margin: 6px 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.pos-success-number strong,
+.pos-success-total strong { color: var(--text-main); }
+
+.pos-form-error {
+    min-height: 18px;
+    color: var(--state-danger-text);
+    font-size: 0.82rem;
+}
+
+@media (max-width: 800px) {
+    .pos-scan-row { grid-template-columns: 1fr; }
+    .pos-header { align-items: flex-start; }
+    .pos-footer-card { align-items: flex-start; }
+}

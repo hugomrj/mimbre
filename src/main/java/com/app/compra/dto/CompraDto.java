@@ -2,6 +2,8 @@ package com.app.compra.dto;
 
 import com.app.utils.FormatoNumero;
 import io.micronaut.serde.annotation.Serdeable;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -19,6 +21,9 @@ public class CompraDto {
     private BigDecimal montoTotal;
     private String estado;
     private LocalDateTime fechaAnulacion;
+
+    @NotEmpty(message = "La compra debe contener al menos un producto.")
+    @Valid
     private List<CompraDetalleDto> detalles = new ArrayList<>();
 
     public Long getId() { return id; }

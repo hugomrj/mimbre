@@ -1,9 +1,11 @@
 package com.app.venta.controller;
 
 import com.app.cliente.service.ClienteService;
+import com.app.forma_pago.service.FormaPagoService;
 import com.app.producto.service.ProductoService;
 import com.app.venta.dto.VentaDetalleDto;
 import com.app.venta.dto.VentaDto;
+import com.app.venta.dto.VentaPagoDto;
 import com.app.utils.FormatoNumero;
 import com.app.venta.service.VentaService;
 import io.micronaut.core.annotation.Nullable;
@@ -21,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -33,11 +36,16 @@ public class VentaUiController {
     private final VentaService ventaService;
     private final ClienteService clienteService;
     private final ProductoService productoService;
+    private final FormaPagoService formaPagoService;
 
-    public VentaUiController(VentaService ventaService, ClienteService clienteService, ProductoService productoService) {
+    public VentaUiController(VentaService ventaService,
+                             ClienteService clienteService,
+                             ProductoService productoService,
+                             FormaPagoService formaPagoService) {
         this.ventaService = ventaService;
         this.clienteService = clienteService;
         this.productoService = productoService;
+        this.formaPagoService = formaPagoService;
     }
 
     @View("venta/table")
@@ -104,7 +112,11 @@ public class VentaUiController {
     @View("venta/form")
     @Get("/form")
     public Map<String, Object> form() {
-        return Map.of("clientes", clienteService.findAll(), "productos", productoService.findAll());
+        Map<String, Object> model = new HashMap<>();
+        model.put("clientes", clienteService.findAll());
+        model.put("productos", productoService.findAll());
+        model.put("formasPago", formaPagoService.findAllActivas());
+        return model;
     }
 
     @View("venta/detalle")
@@ -191,6 +203,14 @@ public class VentaUiController {
         ventaDto.setDetalles(detalles);
 
         try {
+            ventaDto.setPagos(parsePagos(body));
+        } catch (Exception e) {
+            LOG.error("Error al parsear los pagos de la venta: {}", e.getMessage(), e);
+            return Map.of("ventas", ventaService.findAll(), "error",
+                    "Los datos de pago no son válidos.");
+        }
+
+        try {
             VentaDto ventaGuardada = ventaService.registrarVenta(ventaDto);
             return Map.of("ventas", ventaService.findAll(), "mensaje", "Venta Factura " + ventaGuardada.getNumeroFactura() + " registrada con éxito.");
         } catch (Exception e) {
@@ -218,6 +238,40 @@ public class VentaUiController {
             return result;
         }
         return new ArrayList<>(List.of(val.toString()));
+    }
+
+    private List<VentaPagoDto> parsePagos(Map<String, Object> body) {
+        List<String> formaIds = getAsList(body.get("pagoFormaPagoId"));
+        List<String> montos = getAsList(body.get("pagoMonto"));
+        List<String> recibidos = getAsList(body.get("pagoMontoRecibido"));
+        List<String> referencias = getAsList(body.get("pagoReferencia"));
+
+        List<VentaPagoDto> pagos = new ArrayList<>();
+        for (int i = 0; i < formaIds.size(); i++) {
+            String formaIdStr = formaIds.get(i);
+            if (formaIdStr == null || formaIdStr.trim().isEmpty()) {
+                continue;
+            }
+            VentaPagoDto pago = new VentaPagoDto();
+            pago.setFormaPagoId(Long.parseLong(formaIdStr.trim()));
+
+            String monto = i < montos.size() ? montos.get(i) : null;
+            if (monto != null && !monto.trim().isEmpty()) {
+                pago.setMonto(new BigDecimal(monto.trim()));
+            }
+
+            String recibido = i < recibidos.size() ? recibidos.get(i) : null;
+            if (recibido != null && !recibido.trim().isEmpty()) {
+                pago.setMontoRecibido(new BigDecimal(recibido.trim()));
+            }
+
+            String referencia = i < referencias.size() ? referencias.get(i) : null;
+            if (referencia != null && !referencia.trim().isEmpty()) {
+                pago.setReferencia(referencia.trim());
+            }
+            pagos.add(pago);
+        }
+        return pagos;
     }
 
     @View("venta/table")

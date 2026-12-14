@@ -13,6 +13,7 @@ function applyTheme(theme, save = true) {
         item.classList.toggle('active', item.getAttribute('data-theme-option') === theme);
     });
     if (save) localStorage.setItem('mimbre-theme', theme);
+    document.dispatchEvent(new CustomEvent('mimbre:colores-cambiados'));
 }
 
 function toggleTheme() {
@@ -29,6 +30,7 @@ function applyPalette(paletteName, save = true) {
         card.classList.toggle('active', card.getAttribute('data-palette') === paletteName);
     });
     if (save) localStorage.setItem('mimbre-palette', paletteName);
+    document.dispatchEvent(new CustomEvent('mimbre:colores-cambiados'));
 }
 
 function openSettingsModal() {

@@ -4,6 +4,7 @@ import com.app.movimiento_stock.dto.MovimientoStockDto;
 import com.app.producto.dto.ProductoDto;
 import com.app.producto.dto.ProductoFormDto;
 import com.app.producto.service.ProductoService;
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.annotation.*;
 import jakarta.validation.Valid;
@@ -36,6 +37,13 @@ public class ProductoController {
             return HttpResponse.notFound();
         }
         return HttpResponse.ok(productoService.findMovimientos(id));
+    }
+
+    @Get("/por-codigo{?codigo}")
+    public HttpResponse<ProductoDto> porCodigoBarras(@Nullable @QueryValue("codigo") String codigo) {
+        return productoService.buscarPorCodigoBarras(codigo)
+                .map(HttpResponse::ok)
+                .orElse(HttpResponse.notFound());
     }
 
     @Post

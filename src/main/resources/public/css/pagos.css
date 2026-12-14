@@ -1,0 +1,101 @@
+/* Panel de pagos reutilizable (ventas y POS) */
+.pago-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.pago-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.pago-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.pago-hint {
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.table-card.pago-card { overflow: visible; }
+
+.pago-tabla-wrap { overflow: visible; }
+
+.pago-tabla thead th,
+.pago-tabla tbody td {
+    padding: 10px 12px;
+    vertical-align: middle;
+}
+
+.pago-tabla thead th:first-child,
+.pago-tabla tbody td:first-child {
+    width: 200px;
+    min-width: 200px;
+}
+
+.pago-tabla .form-control {
+    padding: 6px 8px;
+    font-size: 0.85rem;
+}
+
+.pago-tabla input[name="pagoMonto"],
+.pago-tabla input[name="pagoMontoRecibido"] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.pago-tabla .form-control::placeholder {
+    color: var(--text-muted);
+}
+
+.pago-monto-aplicado {
+    display: block;
+    padding: 6px 8px;
+    text-align: right;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+.pago-tabla .vanilla-select-wrapper { min-width: 170px; }
+
+.pago-no-aplica {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.pago-empty td {
+    text-align: center;
+    padding: 20px 12px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.pago-resumen {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 24px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--primary) 7%, transparent);
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.pago-resumen strong {
+    color: var(--text-main);
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.pago-resumen [data-pago-saldo] { color: var(--text-main); }

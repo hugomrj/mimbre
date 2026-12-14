@@ -89,12 +89,14 @@ una tabla antes de enviar.
 
 | Entidad | Campos principales |
 |---|---|
-| `Producto` | id, nombre, sku, precio, stock, **costoActual**, **stockMinimo**, categoria_id (FK) y categoria (nombre cache) |
+| `Producto` | id, nombre, sku, **codigoBarras**, precioVenta, precioCompra, stock, **costoActual**, **stockMinimo**, categoria_id (FK) y categoria (nombre cache) |
 | `ProductoCategoria` | id, nombre, descripcion |
 | `Cliente` | id, nombre, rucDocumento, telefono, email, direccion |
 | `Proveedor` | id, nombre, ruc, telefono, email, direccion |
 | `Venta` | id, numeroFactura, clienteId, clienteNombre, fecha, condicion, montoTotal, estado, fechaAnulacion |
 | `VentaDetalle` | id, ventaId, productoId, productoNombre, cantidad, precioUnitario, subtotal |
+| `VentaPago` | id, ventaId, formaPagoId, monto, montoRecibido, referencia, creadoEn, actualizadoEn |
+| `FormaPago` | id, codigo, nombre, esEfectivo, activo, creadoEn, actualizadoEn |
 | `Compra` | id, numeroFactura, proveedorId, proveedorNombre, fecha, condicion, montoTotal, estado, fechaAnulacion |
 | `CompraDetalle` | id, compraId, productoId, productoNombre, cantidad, precioCosto, subtotal |
 | `MovimientoStock` | id, productoId, tipo, cantidad, stockAnterior, stockNuevo, costoUnitario, origenTipo, origenId, motivo, creadoEn |
@@ -105,9 +107,8 @@ Notas de diseño:
 - Todas las tablas tienen `creado_en` / `actualizado_en`; producto, categoría,
   cliente y proveedor tienen `activo` para soft delete.
 
-- **No hay foreign keys reales** entre entidades; se relacionan por IDs
-  (`clienteId`, `productoId`, `ventaId`). La integridad referencial se resuelve
-  en los servicios.
+- La integridad referencial se apoya en **foreign keys reales** (migraciones V3
+  y V4) y en las validaciones de los servicios.
 - `Producto.categoria_id` es una **FK real** a `ProductoCategoria`; `categoria`
   queda como cache del nombre para las vistas. Al guardar un producto se setean
   ambos.
@@ -116,6 +117,13 @@ Notas de diseño:
   aunque el producto cambie después.
 - `condicion` es texto: `"Contado"` o `"Crédito"`. `estado` es `"COMPLETADA"` o
   `"ANULADA"`.
+- `forma_pago` es un catálogo fijo (Efectivo, Tarjeta de crédito, Tarjeta de
+  débito y Transferencia). `venta_pago` guarda uno o más pagos por venta.
+- El **vuelto no se persiste**: se guarda `monto_recibido` del pago en efectivo
+  y se calcula `monto_recibido - monto`. Para pagos no efectivos,
+  `monto_recibido` es nulo.
+- `Producto.codigo_barras` es opcional y único. El POS busca por ese código; el
+  SKU sigue existiendo para búsquedas y listados.
 - Los montos son `BigDecimal` y la moneda es el guaraní (₲), sin decimales en la
   práctica.
 
@@ -127,6 +135,8 @@ Notas de diseño:
   `secuencia_comprobante` con prefijo, ultimo numero y longitud.
 - `siguiente(tipo)` bloquea la fila con `FOR UPDATE`, incrementa y devuelve el
   numero formateado; corre en la misma transaccion del documento.
+- Si se envía un número manual, debe respetar el mismo formato; la secuencia se
+  adelanta si corresponde para que los próximos automáticos no choquen.
 - Formatos: `001-001-0000000` y `COMP-0000000`.
 
 ### Stock (`MovimientoStockService`)
@@ -142,42 +152,88 @@ Notas de diseño:
 ### Ventas (`VentaService.registrarVenta`, `@Transactional`)
 
 1. La venta debe tener al menos un detalle.
-2. Antes de tocar nada, valida stock de cada producto; si falta lanza
-   `StockInsuficienteException`.
-3. Si no se envía número de factura, lo autogenera como `001-001-%07d` usando
-   `count() + 1`.
-4. Si hay `clienteId`, copia el nombre del cliente; si no, usa
-   `"Cliente Ocasional"`.
-5. Guarda la venta, luego cada detalle, **descuenta stock**
-   (`max(0, stock - cantidad)`) y acumula el total; al final actualiza
-   `montoTotal`.
-6. **Anular**: marca `estado=ANULADA`, setea `fechaAnulacion` y **repone el
+2. Valida que cada línea tenga producto, que la cantidad sea mayor a cero y que
+   la condición sea `Contado` o `Crédito`.
+3. Antes de tocar nada, valida el stock **agregado** por producto; si falta
+   lanza `StockInsuficienteException`.
+4. Si no se envía número de factura, lo autogenera con la secuencia
+   (`001-001-%07d`).
+5. Si hay `clienteId`, debe existir y estar activo, y copia su nombre; si no,
+   usa `"Cliente Ocasional"`.
+6. Guarda la venta, luego cada detalle, **descuenta stock** y acumula el total;
+   al final actualiza `montoTotal`. Cualquier fallo revierte la transacción.
+7. **Pagos**: si la condición es `Contado`, exige al menos un pago y que la
+   suma coincida con el total. Admite pagos mixtos. Un pago en efectivo exige
+   `montoRecibido >= monto`; el vuelto es derivado. Una venta a `Crédito` no
+   admite pagos en esta versión.
+8. **Anular**: marca `estado=ANULADA`, setea `fechaAnulacion` y **repone el
    stock** de todos los detalles.
-7. No se puede borrar un producto que aparezca en alguna venta
-   (`countByProductoId > 0`); tampoco un cliente con ventas.
+9. Productos y clientes se desactivan (soft delete); su historial se conserva.
 
 ### Compras (`CompraService.registrarCompra`, `@Transactional`)
 
-1. Valida que exista el proveedor y que haya detalles.
-2. Autogenera `COMP-%07d`.
+1. Si se envía proveedor, valida que exista y esté activo; exige al menos un
+   detalle con producto y cantidad mayor a cero.
+2. Autogenera `COMP-%07d` con la secuencia.
 3. Cada detalle **aumenta el stock** y usa `precioCosto` (si no viene, toma el
-   precio de venta del producto).
-4. **Anular** una compra **reduce el stock** (con piso 0).
-5. No se puede borrar un proveedor con compras.
+   precio de compra del producto).
+4. **Anular** una compra **reduce el stock**; si no hay stock suficiente falla y
+   revierte la transacción.
+5. Los proveedores se desactivan (soft delete); su historial se conserva.
 
 ### Dashboard (`GET /api/dashboard`)
 
 - KPIs: ventas del mes, ventas de hoy, ticket promedio, facturas del mes,
   compras del mes, ganancia estimada, valor de inventario y productos bajo stock.
-- Totales: productos, clientes, proveedores y facturas históricas.
-- Gráficos Chart.js: evolución de los últimos 14 días (área con degradado),
-  composición del mes en dos doughnuts (categoría y contado/crédito) y ventas vs
-  compras de los últimos 6 meses.
-- Ranking de top 5 productos del mes y tabla de productos bajo stock.
-- KPIs compactos en dos filas; los gráficos usan degradados y sombra para dar
-  relieve.
+  En la UI se muestran 4 tarjetas principales: ventas del mes (con hoy y variación
+  contra el mes anterior), ganancia estimada (con margen), ticket promedio (con
+  facturas del mes) y bajo stock. Compras del mes,
+  valor de inventario y totales de catálogo quedan en una franja secundaria.
+- Gráficos Chart.js con **paleta monocroma** tomada de `--chart-1` a `--chart-5`
+  (`--chart-3` es el color del tema) y colores resueltos según el tema/paleta
+  activos. Incluyen evolución de los últimos 14 días (área con degradado), ventas
+  por categoría en barras (top 4 + Otros), medios de pago del mes (dona) y ventas
+  y ganancia estimada de los últimos 6 meses (barras agrupadas). Al cambiar tema
+  o paleta se vuelven a resolver los colores y se redibujan los gráficos.
+- Las alertas de productos sin costo y stock dormido tienen página propia en
+  `/ui/alertas` (API `/api/alertas`), accesible desde el icono de campana de la
+  barra superior. El dashboard ya no muestra la tarjeta de alertas.
+- Top 5 productos del mes en barras horizontales con importe y unidades; tabla de
+  **reposición sugerida** con stock, mínimo, promedio diario de los últimos 30 días
+  y días de cobertura (incluye productos bajo stock o con cobertura ≤ 7 días).
+- Dos insights del mes: mejor día de ventas y mejor franja horaria de dos horas.
+- La condición Contado/Crédito se sigue calculando en el DTO, pero ya no se
+  muestra como gráfico. Las ventas viejas sin detalle de pago se agrupan como
+  “Sin detalle” en medios de pago.
 - Los cálculos se hacen en memoria sobre ventas con detalle, compras y productos;
   no hay consultas agregadas en SQL todavía.
+
+### Reportes (`ReporteService`)
+
+- Arma los reportes en memoria (resumen, ventas, compras, inventario,
+  movimientos, anulaciones, productos sin movimiento y margen) con exportación
+  CSV y vista imprimible.
+- En los reportes de ventas y compras se listan todos los documentos del rango,
+  pero los totales y el ticket promedio excluyen los **anulados**; se muestra un
+  KPI de anulados.
+- El reporte de anulaciones filtra por fecha de anulación, no por la fecha
+  original del comprobante.
+- El margen y las ventas por producto buscan el costo/categoría incluso en
+  productos inactivos. El costo usado sigue siendo el actual, no el histórico
+  del momento de la venta (deuda de v2).
+
+### Punto de venta (`/ui/pos`)
+
+- **Paso 1:** carga por código de barras (`Producto.codigoBarras`) o carga
+  manual desde el selector de productos; se maneja cantidad, stock y total.
+- **Paso 2 (cliente y pago integrados):** exige seleccionar un cliente de la
+  base y permite agregar uno nuevo desde la misma pantalla. El pago se carga por
+  defecto en efectivo; se pueden agregar más filas para pagos mixtos, cada una
+  con un solo medio de pago. Se cargan montos, referencia, efectivo recibido y
+  vuelto calculado; al confirmar se crea una venta `Contado` reutilizando
+  `VentaService`.
+- El POS no usa listas de precios; toma `precioVenta` del producto. Las ventas
+  a crédito siguen por el formulario de Ventas y no registran pagos todavía.
 
 ### Eliminaciones
 
@@ -202,13 +258,14 @@ Mapeo: `ResourceNotFoundException` → 404; `StockInsuficienteException`,
 ### API REST
 
 - `GET/POST /api/productos`, `GET/PUT/DELETE /api/productos/{id}`,
-  `GET /api/productos/{id}/movimientos`
+  `GET /api/productos/{id}/movimientos`, `GET /api/productos/por-codigo?codigo=`
+- `GET /api/formas-pago`
 - `GET/POST /api/clientes`, `GET/PUT/DELETE /api/clientes/{id}`
 - `GET/POST /api/proveedores`, `GET/PUT/DELETE /api/proveedores/{id}`
 - `GET/POST /api/producto-categorias`,
   `GET/PUT/DELETE /api/producto-categorias/{id}`
 - `GET/POST /api/ventas`, `GET /api/ventas/{id}`,
-  `POST /api/ventas/{id}/anular`
+  `POST /api/ventas/{id}/anular`; `POST /api/ventas` acepta `pagos` en el JSON.
 - `GET/POST /api/compras`, `GET /api/compras/{id}`,
   `POST /api/compras/{id}/anular`
 - `GET /api/dashboard`
@@ -222,12 +279,14 @@ Mapeo: `ResourceNotFoundException` → 404; `StockInsuficienteException`,
 - `/ui/categorias/list|form|save|delete/{id}`
 - `/ui/proveedores/list|form|buscar-proveedor|save|delete/{id}`
 - `/ui/clientes/list|form|buscar-cliente|save|delete/{id}`
+- `/ui/pos` → punto de venta
 - `/ui/ventas/list|form|detalle|save|anular/{id}`
 - `/ui/compras/list|form|detalle|buscar-producto|save|anular/{id}`
 
 Listados paginados con `?page=&size=` (default 10) y búsqueda con `?q=` (LIKE
-case-insensitive sobre nombre/SKU/RUC). "Reportes" en el sidebar es un enlace
-muerto (sin implementar).
+case-insensitive sobre nombre/SKU/RUC). Los reportes se navegan desde el submenú
+**Reportes** del menú lateral; `/ui/reportes` redirige a `/ui/reportes/resumen` y
+las exportaciones CSV están en `/ui/reportes/exportar/{tipo}`.
 
 ## 8. Persistencia y datos iniciales
 
@@ -251,6 +310,12 @@ muerto (sin implementar).
     existentes.
   - `V7__proveedor_opcional.sql`: quita el `NOT NULL` de los campos opcionales
     de proveedor (nombre, RUC, teléfono, email, dirección).
+  - `V8__proveedor_ruc_obligatorio.sql`: vuelve obligatorios RUC y nombre del
+    proveedor.
+  - `V9__producto_precios.sql`: separa `precio_venta` y `precio_compra` en el
+    producto.
+  - `V10__pos_pagos_codigo_barras.sql`: agrega `producto.codigo_barras`,
+    `forma_pago`, `venta_pago` y los medios de pago iniciales.
   - `baseline-on-migrate=true` y `baseline-version=1`: una base existente sin
     historial se marca como versión 1 y solo se aplican las migraciones nuevas,
     sin perder datos.
@@ -258,11 +323,16 @@ muerto (sin implementar).
   "plantilla" `database_empty.mv.db` (8 tablas), corre el seed **solo la primera
   vez** (marcador `.initialized`) y al final llama a `BackupService`. Se puede
   desactivar con `app.init.enabled=false` (lo usan los tests).
-- `BackupService`: ejecuta `CHECKPOINT` sobre H2 y copia la base a
-  `~/.mimbre/backups/database-AAAAmmdd-HHmmss.mv.db`; borra las copias más viejas
-  que `app.backup.retention-days` (30 por defecto).
-  Propiedades: `app.backup.enabled`, `app.backup.source`, `app.backup.dir`,
-  `app.backup.retention-days`.
+- `BackupService`: crea respaldos consistentes con `BACKUP TO` de H2 en
+  `~/.mimbre/backups/database-AAAAmmdd-HHmmss.zip`; sigue listando y restaurando
+  los `.mv.db` antiguos. Borra las copias más viejas que
+  `app.backup.retention-days` (30 por defecto). Propiedades:
+  `app.backup.enabled`, `app.backup.dir`, `app.backup.retention-days`.
+- Al restaurar (al arrancar, antes de abrir H2), `DatabaseMaintenance` guarda
+  primero una copia de la base actual con prefijo
+  `database-pre-restauracion-AAAAmmdd-HHmmss-SSS.mv.db`; si la restauración
+  falla, vuelve a dejar esa copia. Los backups `.zip` se restauran extrayendo el
+  `.mv.db` que contienen.
 - `DemoDataSeeder` carga 10 categorías, 10 proveedores, 15 clientes y 49
   productos con precios en guaraníes.
 - `DevSeedController` permite generar 100 clientes, 100 productos, 50 compras y
@@ -302,7 +372,10 @@ python build.py         # package + jpackage → release/Mimbre (JRE incluido)
   (`class="form-control vanilla-select"`); no se usan selects nativos.
 - UI: tema claro/oscuro y paletas de color persistidas en `localStorage`
   (`mimbre-theme`, `mimbre-palette`), modales propios, toasts, ripple,
-  `vanilla-select`, HTMX para navegación sin recarga.
+  `vanilla-select`, HTMX para navegación sin recarga. Las paletas disponibles
+  son Cyan, Emerald, Orange, Bordó, Violet y Grafito; cada una define
+  `--primary-base` y el `--primary` efectivo se deriva por tema (15% más claro
+  en oscuro, 15% más oscuro en claro) para conservar el contraste.
 - Frontend sin bundler ni npm: JS y CSS servidos como estáticos desde
   `src/main/resources/public`.
 
@@ -312,25 +385,30 @@ python build.py         # package + jpackage → release/Mimbre (JRE incluido)
   autenticación, sesiones ni roles: la app se abre directo en la PC del negocio
   y, si existe, el usuario es predeterminado y transparente. Los endpoints de
   desarrollo están expuestos.
-- **Tests básicos** (12): humo, baseline, migración, tres de integridad, seed,
-  kardex, dos de numeración y dos de proveedor (email vacío/inválido y guardado
-  sin RUC). Todavía
-  no hay tests de ventas, compras, cobros ni caja (M2/M5).
+- **Tests** (30): humo, baseline, migración, integridad, seed, kardex,
+  numeración, proveedor, reportes (anulados/inactivos), validaciones de
+  venta/compra, pagos/código de barras, dashboard, alertas y
+  backup/restauración. Todavía no hay tests de caja, cobranzas ni UI.
 - **Soft delete sin interfaz de administración**: los listados solo muestran
   activos; no hay pantalla para ver o reactivar inactivos.
 - El stock se escribe solo vía `MovimientoStockService`, pero sin bloqueo
   optimista: en teoría dos ventas simultáneas podrían pisarse (la app es
   monousuario local, así que hoy no ocurre).
-- La numeración ya usa `secuencia_comprobante`; un numero personalizado enviado
-  por API no sincroniza la secuencia.
+- La numeración usa `secuencia_comprobante`; un número manual válido sincroniza
+  el contador, pero solo se aceptan los formatos configurados.
+- **Caja y cobranzas siguen en v2.** Los pagos de venta ya se registran, pero no
+  hay sesión de caja ni cuentas por cobrar; una venta a crédito no admite
+  anticipos ni pagos parciales en v1.
+- **Sin listas de precios.** El POS trabaja con el único `precioVenta` del
+  producto.
 - `Producto.categoria` sigue existiendo como cache del nombre; la fuente de
   verdad es `categoria_id`. Hay que mantener ambos sincronizados al guardar.
 - `movimiento_stock` es el historial del stock: solo se inserta. `producto.stock`
   es un cache que se actualiza en la misma transacción que el movimiento.
 - Dashboard con lógica de fallback discutible y agrupación por `dd/MM` que mezcla
   años.
-- Enlace "Reportes" sin implementar; no hay exportación a PDF/Excel ni impresión
-  de facturas.
+- No hay exportación a XLSX ni impresión de facturas por comprobante; los
+  reportes sí tienen CSV y vista imprimible.
 - Los listados de ventas/compras se cargan completos en memoria para el
   dashboard y los filtros (no hay consultas agregadas en SQL).
 - `DevSeedController.limpiar` está incompleto (solo devuelve conteos, no borra).

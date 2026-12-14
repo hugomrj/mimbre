@@ -1,5 +1,6 @@
 package com.app.venta.service;
 
+import com.app.cliente.model.Cliente;
 import com.app.cliente.repository.ClienteRepository;
 import com.app.exception.BusinessException;
 import com.app.exception.ResourceNotFoundException;
@@ -14,11 +15,13 @@ import com.app.venta.repository.VentaRepository;
 import com.app.venta.dto.VentaDetalleDto;
 import com.app.venta.dto.VentaDto;
 import com.app.venta.model.Venta;
+import com.app.utils.CondicionComprobante;
 import io.micronaut.transaction.annotation.Transactional;
 import jakarta.inject.Singleton;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,19 +37,22 @@ public class VentaService {
     private final ClienteRepository clienteRepository;
     private final MovimientoStockService movimientoStockService;
     private final SecuenciaComprobanteService secuenciaComprobanteService;
+    private final VentaPagoService ventaPagoService;
 
     public VentaService(VentaRepository ventaRepository,
                         VentaDetalleRepository ventaDetalleRepository,
                         ProductoRepository productoRepository,
                         ClienteRepository clienteRepository,
                         MovimientoStockService movimientoStockService,
-                        SecuenciaComprobanteService secuenciaComprobanteService) {
+                        SecuenciaComprobanteService secuenciaComprobanteService,
+                        VentaPagoService ventaPagoService) {
         this.ventaRepository = ventaRepository;
         this.ventaDetalleRepository = ventaDetalleRepository;
         this.productoRepository = productoRepository;
         this.clienteRepository = clienteRepository;
         this.movimientoStockService = movimientoStockService;
         this.secuenciaComprobanteService = secuenciaComprobanteService;
+        this.ventaPagoService = ventaPagoService;
     }
 
     public List<VentaDto> findAll() {
@@ -75,28 +81,39 @@ public class VentaService {
                     .map(this::mapDetalleToDto)
                     .collect(Collectors.toList());
             dto.setDetalles(detalles);
+            dto.setPagos(ventaPagoService.findByVenta(venta.getId()));
             return dto;
         });
     }
 
     @Transactional
     public VentaDto registrarVenta(VentaDto dto) {
-        if (dto.getDetalles() == null || dto.getDetalles().isEmpty()) {
+        if (dto == null || dto.getDetalles() == null || dto.getDetalles().isEmpty()) {
             throw new BusinessException("La venta debe contener al menos un producto.");
         }
 
-        // Validar stock antes de realizar cambios
+        String condicion = CondicionComprobante.normalizar(dto.getCondicion());
+
+        // Validar productos, cantidades y stock agregado antes de realizar cambios.
+        Map<Long, Integer> cantidadesPorProducto = new LinkedHashMap<>();
         for (VentaDetalleDto dDto : dto.getDetalles()) {
-            if (dDto.getProductoId() != null) {
-                Producto prod = productoRepository.findById(dDto.getProductoId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado (ID: " + dDto.getProductoId() + ")"));
-                int cantidad = dDto.getCantidad() != null ? dDto.getCantidad() : 1;
-                if (!prod.isActivo()) {
-                    throw new BusinessException("El producto '" + prod.getNombre() + "' esta inactivo y no se puede vender.");
-                }
-                if (prod.getStock() < cantidad) {
-                    throw new StockInsuficienteException("Stock insuficiente para '" + prod.getNombre() + "'. Stock disponible: " + prod.getStock() + ", solicitado: " + cantidad);
-                }
+            if (dDto == null || dDto.getProductoId() == null) {
+                throw new BusinessException("Cada línea de la venta debe tener un producto válido.");
+            }
+            if (dDto.getCantidad() == null || dDto.getCantidad() <= 0) {
+                throw new BusinessException("La cantidad de cada producto debe ser mayor a cero.");
+            }
+            cantidadesPorProducto.merge(dDto.getProductoId(), dDto.getCantidad(), Integer::sum);
+        }
+        for (Map.Entry<Long, Integer> entrada : cantidadesPorProducto.entrySet()) {
+            Producto prod = productoRepository.findById(entrada.getKey())
+                    .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado (ID: " + entrada.getKey() + ")"));
+            if (!prod.isActivo()) {
+                throw new BusinessException("El producto '" + prod.getNombre() + "' esta inactivo y no se puede vender.");
+            }
+            if (prod.getStock() < entrada.getValue()) {
+                throw new StockInsuficienteException("Stock insuficiente para '" + prod.getNombre() + "'. Stock disponible: "
+                        + prod.getStock() + ", solicitado: " + entrada.getValue());
             }
         }
 
@@ -106,25 +123,29 @@ public class VentaService {
         if (dto.getNumeroFactura() == null || dto.getNumeroFactura().trim().isEmpty()) {
             venta.setNumeroFactura(secuenciaComprobanteService.siguiente("VENTA"));
         } else {
-            venta.setNumeroFactura(dto.getNumeroFactura());
+            String numero = dto.getNumeroFactura().trim();
+            secuenciaComprobanteService.registrarNumeroManual("VENTA", numero);
+            venta.setNumeroFactura(numero);
         }
 
         // Cliente
-        venta.setClienteId(dto.getClienteId());
         if (dto.getClienteId() != null) {
-            clienteRepository.findById(dto.getClienteId())
-                    .ifPresent(cli -> {
-                        if (!cli.isActivo()) {
-                            throw new BusinessException("El cliente '" + cli.getNombre() + "' esta inactivo.");
-                        }
-                        venta.setClienteNombre(cli.getNombre());
-                    });
+            Cliente cli = clienteRepository.findById(dto.getClienteId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Cliente no encontrado (ID: " + dto.getClienteId() + ")"));
+            if (!cli.isActivo()) {
+                throw new BusinessException("El cliente '" + cli.getNombre() + "' esta inactivo.");
+            }
+            venta.setClienteId(cli.getId());
+            venta.setClienteNombre(cli.getNombre());
         } else {
-            venta.setClienteNombre(dto.getClienteNombre() != null ? dto.getClienteNombre() : "Cliente Ocasional");
+            venta.setClienteId(null);
+            venta.setClienteNombre(dto.getClienteNombre() != null && !dto.getClienteNombre().trim().isEmpty()
+                    ? dto.getClienteNombre().trim() : "Cliente Ocasional");
         }
 
         venta.setFecha(dto.getFecha() != null ? dto.getFecha() : LocalDateTime.now());
-        venta.setCondicion(dto.getCondicion() != null ? dto.getCondicion() : "Contado");
+        venta.setCondicion(condicion);
         venta.setEstado("COMPLETADA");
 
         BigDecimal total = BigDecimal.ZERO;
@@ -134,48 +155,40 @@ public class VentaService {
         Venta savedVenta = ventaRepository.save(venta);
 
         // Procesar detalles y descontar stock
-        if (dto.getDetalles() != null) {
-            for (VentaDetalleDto dDto : dto.getDetalles()) {
-                VentaDetalle detalle = new VentaDetalle();
-                detalle.setVentaId(savedVenta.getId());
-                detalle.setProductoId(dDto.getProductoId());
+        for (VentaDetalleDto dDto : dto.getDetalles()) {
+            Producto prod = productoRepository.findById(dDto.getProductoId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Producto no encontrado (ID: " + dDto.getProductoId() + ")"));
+            VentaDetalle detalle = new VentaDetalle();
+            detalle.setVentaId(savedVenta.getId());
+            detalle.setProductoId(prod.getId());
+            detalle.setProductoNombre(prod.getNombre());
 
-                Optional<Producto> prodOpt = dDto.getProductoId() != null 
-                        ? productoRepository.findById(dDto.getProductoId()) 
-                        : Optional.empty();
-
-                if (prodOpt.isPresent()) {
-                    Producto prod = prodOpt.get();
-                    detalle.setProductoNombre(prod.getNombre());
-                    BigDecimal precioUnitario = dDto.getPrecioUnitario() != null
-                            ? dDto.getPrecioUnitario()
-                            : prod.getPrecioVenta();
-                    if (precioUnitario == null || precioUnitario.signum() < 0) {
-                        throw new BusinessException("El precio de venta no puede ser negativo.");
-                    }
-                    detalle.setPrecioUnitario(precioUnitario);
-
-                    // Descontar stock
-                    int cantidad = dDto.getCantidad() != null ? dDto.getCantidad() : 1;
-                    detalle.setCantidad(cantidad);
-                    movimientoStockService.registrar(prod, -cantidad, "VENTA", "VENTA",
-                            savedVenta.getId(), "Venta " + savedVenta.getNumeroFactura(), prod.getCostoActual());
-                } else {
-                    detalle.setProductoNombre(dDto.getProductoNombre() != null ? dDto.getProductoNombre() : "Producto");
-                    detalle.setPrecioUnitario(dDto.getPrecioUnitario() != null ? dDto.getPrecioUnitario() : BigDecimal.ZERO);
-                    detalle.setCantidad(dDto.getCantidad() != null ? dDto.getCantidad() : 1);
-                }
-
-                BigDecimal subtotal = detalle.getPrecioUnitario().multiply(BigDecimal.valueOf(detalle.getCantidad()));
-                detalle.setSubtotal(subtotal);
-                total = total.add(subtotal);
-
-                ventaDetalleRepository.save(detalle);
+            BigDecimal precioUnitario = dDto.getPrecioUnitario() != null
+                    ? dDto.getPrecioUnitario()
+                    : prod.getPrecioVenta();
+            if (precioUnitario == null || precioUnitario.signum() < 0) {
+                throw new BusinessException("El precio de venta no puede ser negativo.");
             }
+            detalle.setPrecioUnitario(precioUnitario);
+
+            // Descontar stock
+            int cantidad = dDto.getCantidad();
+            detalle.setCantidad(cantidad);
+            movimientoStockService.registrar(prod, -cantidad, "VENTA", "VENTA",
+                    savedVenta.getId(), "Venta " + savedVenta.getNumeroFactura(), prod.getCostoActual());
+
+            BigDecimal subtotal = detalle.getPrecioUnitario().multiply(BigDecimal.valueOf(detalle.getCantidad()));
+            detalle.setSubtotal(subtotal);
+            total = total.add(subtotal);
+
+            ventaDetalleRepository.save(detalle);
         }
 
         savedVenta.setMontoTotal(total);
         savedVenta = ventaRepository.update(savedVenta);
+
+        ventaPagoService.registrarPagos(savedVenta.getId(), dto.getPagos(), total, condicion);
 
         return findById(savedVenta.getId()).orElse(mapToDto(savedVenta));
     }

@@ -14,6 +14,7 @@ import com.app.producto.model.Producto;
 import com.app.producto.repository.ProductoRepository;
 import com.app.proveedor.Proveedor;
 import com.app.proveedor.ProveedorRepository;
+import com.app.utils.CondicionComprobante;
 import io.micronaut.transaction.annotation.Transactional;
 import jakarta.inject.Singleton;
 
@@ -82,8 +83,32 @@ public class CompraService {
 
     @Transactional
     public CompraDto registrarCompra(CompraDto dto) {
-        if (dto.getDetalles() == null || dto.getDetalles().isEmpty()) {
+        if (dto == null || dto.getDetalles() == null || dto.getDetalles().isEmpty()) {
             throw new BusinessException("La compra debe contener al menos un producto.");
+        }
+
+        String condicion = CondicionComprobante.normalizar(dto.getCondicion());
+
+        // Validar lineas antes de crear la cabecera.
+        for (CompraDetalleDto dDto : dto.getDetalles()) {
+            if (dDto == null || dDto.getProductoId() == null) {
+                throw new BusinessException("Cada línea de la compra debe tener un producto válido.");
+            }
+            if (dDto.getCantidad() == null || dDto.getCantidad() <= 0) {
+                throw new BusinessException("La cantidad de cada producto debe ser mayor a cero.");
+            }
+            Producto prod = productoRepository.findById(dDto.getProductoId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Producto no encontrado (ID: " + dDto.getProductoId() + ")"));
+            if (!prod.isActivo()) {
+                throw new BusinessException("El producto '" + prod.getNombre() + "' esta inactivo.");
+            }
+            BigDecimal precio = dDto.getPrecioCosto() != null
+                    ? dDto.getPrecioCosto()
+                    : prod.getPrecioCompra();
+            if (precio == null || precio.signum() < 0) {
+                throw new BusinessException("El precio de compra no puede ser negativo.");
+            }
         }
 
         // Proveedor
@@ -102,13 +127,15 @@ public class CompraService {
         if (dto.getNumeroFactura() == null || dto.getNumeroFactura().trim().isEmpty()) {
             compra.setNumeroFactura(secuenciaComprobanteService.siguiente("COMPRA"));
         } else {
-            compra.setNumeroFactura(dto.getNumeroFactura());
+            String numero = dto.getNumeroFactura().trim();
+            secuenciaComprobanteService.registrarNumeroManual("COMPRA", numero);
+            compra.setNumeroFactura(numero);
         }
 
         compra.setProveedorId(dto.getProveedorId());
         compra.setProveedorNombre(dto.getProveedorNombre() != null ? dto.getProveedorNombre() : "");
         compra.setFecha(dto.getFecha() != null ? dto.getFecha() : LocalDateTime.now());
-        compra.setCondicion(dto.getCondicion() != null ? dto.getCondicion() : "Contado");
+        compra.setCondicion(condicion);
         compra.setEstado("COMPLETADA");
 
         BigDecimal total = BigDecimal.ZERO;
@@ -118,49 +145,35 @@ public class CompraService {
         Compra savedCompra = compraRepository.save(compra);
 
         // Procesar detalles y AUMENTAR stock
-        if (dto.getDetalles() != null) {
-            for (CompraDetalleDto dDto : dto.getDetalles()) {
-                CompraDetalle detalle = new CompraDetalle();
-                detalle.setCompraId(savedCompra.getId());
-                detalle.setProductoId(dDto.getProductoId());
+        for (CompraDetalleDto dDto : dto.getDetalles()) {
+            Producto prod = productoRepository.findById(dDto.getProductoId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Producto no encontrado (ID: " + dDto.getProductoId() + ")"));
+            CompraDetalle detalle = new CompraDetalle();
+            detalle.setCompraId(savedCompra.getId());
+            detalle.setProductoId(prod.getId());
+            detalle.setProductoNombre(prod.getNombre());
 
-                if (dDto.getProductoId() != null) {
-                    Producto prod = productoRepository.findById(dDto.getProductoId())
-                            .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado (ID: " + dDto.getProductoId() + ")"));
-                    if (!prod.isActivo()) {
-                        throw new BusinessException("El producto '" + prod.getNombre() + "' esta inactivo.");
-                    }
-                    detalle.setProductoNombre(prod.getNombre());
-                    BigDecimal precioCompra = dDto.getPrecioCosto() != null
-                            ? dDto.getPrecioCosto()
-                            : prod.getPrecioCompra();
-                    if (precioCompra == null || precioCompra.signum() < 0) {
-                        throw new BusinessException("El precio de compra no puede ser negativo.");
-                    }
-                    detalle.setPrecioCosto(precioCompra);
+            BigDecimal precioCompra = dDto.getPrecioCosto() != null
+                    ? dDto.getPrecioCosto()
+                    : prod.getPrecioCompra();
+            detalle.setPrecioCosto(precioCompra);
 
-                    // AUMENTAR STOCK Y RECALCULAR COSTO PROMEDIO
-                    int cantidad = dDto.getCantidad() != null ? dDto.getCantidad() : 1;
-                    detalle.setCantidad(cantidad);
-                    BigDecimal costoCompra = detalle.getPrecioCosto();
-                    BigDecimal nuevoCosto = costoPromedio(
-                            prod.getStock() != null ? prod.getStock() : 0,
-                            prod.getCostoActual(), cantidad, costoCompra);
-                    prod.setCostoActual(nuevoCosto);
-                    movimientoStockService.registrar(prod, cantidad, "COMPRA", "COMPRA",
-                            savedCompra.getId(), "Compra " + savedCompra.getNumeroFactura(), costoCompra);
-                } else {
-                    detalle.setProductoNombre(dDto.getProductoNombre() != null ? dDto.getProductoNombre() : "Producto");
-                    detalle.setPrecioCosto(dDto.getPrecioCosto() != null ? dDto.getPrecioCosto() : BigDecimal.ZERO);
-                    detalle.setCantidad(dDto.getCantidad() != null ? dDto.getCantidad() : 1);
-                }
+            // AUMENTAR STOCK Y RECALCULAR COSTO PROMEDIO
+            int cantidad = dDto.getCantidad();
+            detalle.setCantidad(cantidad);
+            BigDecimal nuevoCosto = costoPromedio(
+                    prod.getStock() != null ? prod.getStock() : 0,
+                    prod.getCostoActual(), cantidad, precioCompra);
+            prod.setCostoActual(nuevoCosto);
+            movimientoStockService.registrar(prod, cantidad, "COMPRA", "COMPRA",
+                    savedCompra.getId(), "Compra " + savedCompra.getNumeroFactura(), precioCompra);
 
-                BigDecimal subtotal = detalle.getPrecioCosto().multiply(BigDecimal.valueOf(detalle.getCantidad()));
-                detalle.setSubtotal(subtotal);
-                total = total.add(subtotal);
+            BigDecimal subtotal = detalle.getPrecioCosto().multiply(BigDecimal.valueOf(detalle.getCantidad()));
+            detalle.setSubtotal(subtotal);
+            total = total.add(subtotal);
 
-                compraDetalleRepository.save(detalle);
-            }
+            compraDetalleRepository.save(detalle);
         }
 
         savedCompra.setMontoTotal(total);

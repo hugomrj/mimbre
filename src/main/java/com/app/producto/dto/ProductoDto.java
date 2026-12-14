@@ -10,6 +10,7 @@ public class ProductoDto {
     private Long id;
     private String nombre;
     private String sku;
+    private String codigoBarras;
     private BigDecimal precioVenta;
     private BigDecimal precioCompra;
     private Integer stock;
@@ -26,6 +27,9 @@ public class ProductoDto {
 
     public String getSku() { return sku; }
     public void setSku(String sku) { this.sku = sku; }
+
+    public String getCodigoBarras() { return codigoBarras; }
+    public void setCodigoBarras(String codigoBarras) { this.codigoBarras = codigoBarras; }
 
     public BigDecimal getCostoActual() { return costoActual; }
     public void setCostoActual(BigDecimal costoActual) { this.costoActual = costoActual; }

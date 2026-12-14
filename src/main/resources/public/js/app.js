@@ -4,7 +4,15 @@
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Preferencias del usuario (tema + paleta)
     const savedTheme = localStorage.getItem('mimbre-theme') || 'dark';
-    const savedPalette = localStorage.getItem('mimbre-palette') || 'cyan';
+    let savedPalette = localStorage.getItem('mimbre-palette') || 'cyan';
+    // Restaura Cyan una sola vez tras retirar Sunset y deshacer la migración a Bordó.
+    if (!localStorage.getItem('mimbre-paleta-restaurada-cyan')) {
+        if (savedPalette === 'bordo' || savedPalette === 'sunset') {
+            savedPalette = 'cyan';
+            localStorage.setItem('mimbre-palette', 'cyan');
+        }
+        localStorage.setItem('mimbre-paleta-restaurada-cyan', '1');
+    }
     applyTheme(savedTheme, false);
     applyPalette(savedPalette, false);
 
@@ -17,11 +25,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Conectar los modales y teclas globales
     setupGlobalListeners();
 
+    if (typeof PagoPanel !== 'undefined') PagoPanel.initAll();
+    if (typeof PosManager !== 'undefined') PosManager.init();
+
     console.log('✅ Mimbre inicializado');
 });
 
 function setupHtmxListeners() {
     document.body.addEventListener('htmx:afterSettle', function(evt) {
+        if (typeof PagoPanel !== 'undefined') PagoPanel.initAll();
+        if (typeof PosManager !== 'undefined') PosManager.init();
         if (evt.target.querySelector('#formVenta') && typeof VentaManager !== 'undefined') VentaManager.reset();
         if (evt.target.querySelector('#formCompra') && typeof CompraManager !== 'undefined') CompraManager.reset();
         syncActiveMenuWithUrl();

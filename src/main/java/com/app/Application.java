@@ -77,10 +77,10 @@ public class Application {
         if (SystemTray.isSupported()) {
             SystemTray tray = SystemTray.getSystemTray();
 
-            // Icono cuadrado con el color primario (#06B6D4)
+            // Icono cuadrado con el color base de la paleta por defecto (#0891B2)
             Image image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g2d = (Graphics2D) image.getGraphics();
-            g2d.setColor(new java.awt.Color(6, 182, 212));
+            g2d.setColor(new java.awt.Color(8, 145, 178));
             g2d.fillRect(0, 0, 16, 16);
             g2d.dispose();
 

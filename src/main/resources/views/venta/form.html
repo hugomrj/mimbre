@@ -6,7 +6,7 @@
     </div>
 </div>
 
-<div class="table-card" style="padding: 24px;">
+<div class="table-card pago-card" style="padding: 24px;">
 
     <form hx-post="/ui/ventas/save" hx-target="#id-main" hx-select="#id-main" class="form-container" id="formVenta">
 
@@ -23,7 +23,8 @@
 
         <div class="form-group col-2">
             <label class="form-label" for="selectCondicion">Condición de Venta</label>
-            <select id="selectCondicion" name="condicion" class="form-control vanilla-select">
+            <select id="selectCondicion" name="condicion" class="form-control vanilla-select"
+                    onchange="VentaManager.actualizarCondicionPago()">
                 <option value="Contado" selected>Contado</option>
                 <option value="Crédito">Crédito</option>
             </select>
@@ -71,6 +72,48 @@
             </div>
         </div>
 
+        <!-- PAGOS -->
+        <div class="form-group col-full" id="ventaPagoSection">
+            <div class="pago-panel" data-pago-panel id="pagoPanelVenta">
+                <div class="pago-panel-header">
+                    <div>
+                        <div class="pago-title">Pago</div>
+                        <div class="pago-hint">En efectivo cargá el efectivo recibido; el monto aplicado se calcula con el total. Agregá otro pago solo si es mixto.</div>
+                    </div>
+                    <button type="button" class="btn-outline pago-add-btn" data-pago-agregar-fila>
+                        <i class="fas fa-plus"></i> Agregar pago
+                    </button>
+                </div>
+                <template data-pago-formas>
+                    {% for fp in formasPago %}
+                    <option value="{{ fp.id }}"
+                            data-nombre="{{ fp.nombre }}"
+                            data-es-efectivo="{{ fp.esEfectivo }}">{{ fp.nombre }}</option>
+                    {% endfor %}
+                </template>
+                <div class="pago-tabla-wrap">
+                    <table class="data-table pago-tabla">
+                        <thead>
+                        <tr>
+                            <th>Medio</th>
+                            <th>Monto aplicado</th>
+                            <th>Referencia</th>
+                            <th>Efectivo recibido</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody data-pago-rows></tbody>
+                    </table>
+                </div>
+                <div class="pago-resumen">
+                    <span>Total <strong data-pago-total>0</strong></span>
+                    <span>Pagado <strong data-pago-pagado>0</strong></span>
+                    <span>Saldo <strong data-pago-saldo>0</strong></span>
+                    <span>Vuelto <strong data-pago-vuelto>0</strong></span>
+                </div>
+            </div>
+        </div>
+
         <!-- FILA DE ACCIONES -->
         <div class="form-actions">
             <button type="submit" class="btn-add"><i class="fas fa-check"></i> Emitir Factura / Confirmar Venta</button>
@@ -82,7 +125,7 @@
 
 <!-- MODAL BÚSQUEDA Y SELECCIÓN DE PRODUCTO -->
 <div id="modalProducto" class="modal-overlay">
-    <div class="modal-container modal-container--wide">
+    <div class="modal-container modal-container--wide modal-container--producto">
         <div class="modal-header">
             <div class="modal-title">
                 <i class="fas fa-search" style="color: var(--primary);"></i> Buscar y Agregar Producto
@@ -99,7 +142,7 @@
                     <option value="" disabled selected>Seleccione un producto</option>
                     {% for p in productos %}
                     <option value="{{ p.id }}" data-nombre="{{ p.nombre }}" data-precio-venta="{{ p.precioVenta }}" data-stock="{{ p.stock }}">
-                        {{ p.nombre }} ({{ p.sku }}) - {{ p.precioVentaMiles }} - Stock {{ p.stock }}
+                        {{ p.nombre }} ({{ p.sku }}) - Stock {{ p.stock }}
                     </option>
                     {% endfor %}
                 </select>

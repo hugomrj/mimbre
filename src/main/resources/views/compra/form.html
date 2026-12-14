@@ -83,7 +83,7 @@
 
 <!-- MODAL BÚSQUEDA Y SELECCIÓN DE PRODUCTO -->
 <div id="modalProductoCompra" class="modal-overlay">
-    <div class="modal-container modal-container--wide">
+    <div class="modal-container modal-container--wide modal-container--producto">
         <div class="modal-header">
             <div class="modal-title">
                 <i class="fas fa-search" style="color: var(--primary);"></i> Buscar y Agregar Producto
@@ -100,7 +100,7 @@
                     <option value="" disabled selected>Seleccione un producto</option>
                     {% for p in productos %}
                     <option value="{{ p.id }}" data-nombre="{{ p.nombre }}" data-precio-compra="{{ p.precioCompra }}" data-stock="{{ p.stock }}">
-                        {{ p.nombre }} ({{ p.sku }}) - {{ p.precioCompraMiles }} - Stock {{ p.stock }}
+                        {{ p.nombre }} ({{ p.sku }}) - Stock {{ p.stock }}
                     </option>
                     {% endfor %}
                 </select>

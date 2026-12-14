@@ -4,6 +4,7 @@ import com.app.venta.dto.VentaDto;
 import com.app.venta.service.VentaService;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.annotation.*;
+import jakarta.validation.Valid;
 import java.util.List;
 
 @Controller("/api/ventas")
@@ -28,7 +29,7 @@ public class VentaController {
     }
 
     @Post
-    public HttpResponse<VentaDto> create(@Body VentaDto ventaDto) {
+    public HttpResponse<VentaDto> create(@Valid @Body VentaDto ventaDto) {
         return HttpResponse.created(ventaService.registrarVenta(ventaDto));
     }
 

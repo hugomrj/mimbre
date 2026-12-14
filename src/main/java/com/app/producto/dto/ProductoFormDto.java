@@ -18,6 +18,8 @@ public class ProductoFormDto {
     @NotBlank(message = "El SKU es obligatorio")
     private String sku;
 
+    private String codigoBarras;
+
     @NotNull(message = "El precio de venta es obligatorio")
     @Positive(message = "El precio de venta debe ser un valor positivo")
     private BigDecimal precioVenta;
@@ -60,6 +62,9 @@ public class ProductoFormDto {
 
     public String getSku() { return sku; }
     public void setSku(String sku) { this.sku = sku; }
+
+    public String getCodigoBarras() { return codigoBarras; }
+    public void setCodigoBarras(String codigoBarras) { this.codigoBarras = codigoBarras; }
 
     public BigDecimal getPrecioVenta() { return precioVenta; }
     public void setPrecioVenta(BigDecimal precioVenta) { this.precioVenta = precioVenta; }

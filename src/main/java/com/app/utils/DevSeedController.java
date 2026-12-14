@@ -5,6 +5,8 @@ import com.app.cliente.dto.ClienteDto;
 import com.app.compra.dto.CompraDetalleDto;
 import com.app.compra.dto.CompraDto;
 import com.app.compra.service.CompraService;
+import com.app.forma_pago.dto.FormaPagoDto;
+import com.app.forma_pago.service.FormaPagoService;
 import com.app.producto.dto.ProductoFormDto;
 import com.app.producto.service.ProductoService;
 import com.app.proveedor.Proveedor;
@@ -13,6 +15,7 @@ import com.app.proveedor.ProveedorService;
 import com.app.proveedor.ProveedorDto;
 import com.app.venta.dto.VentaDetalleDto;
 import com.app.venta.dto.VentaDto;
+import com.app.venta.dto.VentaPagoDto;
 import com.app.venta.service.VentaService;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.HttpResponse;
@@ -32,6 +35,7 @@ public class DevSeedController {
     private final CompraService compraService;
     private final ProveedorService proveedorService;
     private final ProveedorRepository proveedorRepository;
+    private final FormaPagoService formaPagoService;
     private final Random random = new Random();
 
     public DevSeedController(ClienteService clienteService,
@@ -39,13 +43,15 @@ public class DevSeedController {
                              VentaService ventaService,
                              CompraService compraService,
                              ProveedorService proveedorService,
-                             ProveedorRepository proveedorRepository) {
+                             ProveedorRepository proveedorRepository,
+                             FormaPagoService formaPagoService) {
         this.clienteService = clienteService;
         this.productoService = productoService;
         this.ventaService = ventaService;
         this.compraService = compraService;
         this.proveedorService = proveedorService;
         this.proveedorRepository = proveedorRepository;
+        this.formaPagoService = formaPagoService;
     }
 
     /** Estado actual de la base de datos */
@@ -129,19 +135,35 @@ public class DevSeedController {
         resultado.put("compras_creadas", 50);
 
         // 5. Ventas (500) - usa el servicio real
+        FormaPagoDto efectivo = formaPagoService.findAllActivas().stream()
+                .filter(FormaPagoDto::isEsEfectivo)
+                .findFirst()
+                .orElseThrow();
         for (int i = 0; i < 500; i++) {
             VentaDto venta = new VentaDto();
             venta.setClienteId(clienteIds.get(random.nextInt(clienteIds.size())));
-            venta.setCondicion(random.nextBoolean() ? "Contado" : "Crédito");
+            boolean contado = random.nextBoolean();
+            venta.setCondicion(contado ? "Contado" : "Crédito");
             List<VentaDetalleDto> detalles = new ArrayList<>();
+            BigDecimal total = BigDecimal.ZERO;
             int cantProd = 1 + random.nextInt(3);
             for (int j = 0; j < cantProd; j++) {
                 VentaDetalleDto det = new VentaDetalleDto();
-                det.setProductoId(productoIds.get(random.nextInt(productoIds.size())));
+                Long productoId = productoIds.get(random.nextInt(productoIds.size()));
+                det.setProductoId(productoId);
                 det.setCantidad(1 + random.nextInt(3));
                 detalles.add(det);
+                total = total.add(preciosMap.get(productoId)
+                        .multiply(BigDecimal.valueOf(det.getCantidad())));
             }
             venta.setDetalles(detalles);
+            if (contado) {
+                VentaPagoDto pago = new VentaPagoDto();
+                pago.setFormaPagoId(efectivo.getId());
+                pago.setMonto(total);
+                pago.setMontoRecibido(total);
+                venta.setPagos(List.of(pago));
+            }
             try {
                 ventaService.registrarVenta(venta);
             } catch (Exception e) {

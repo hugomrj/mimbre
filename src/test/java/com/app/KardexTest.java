@@ -3,6 +3,8 @@ package com.app;
 import com.app.compra.dto.CompraDetalleDto;
 import com.app.compra.dto.CompraDto;
 import com.app.compra.service.CompraService;
+import com.app.forma_pago.dto.FormaPagoDto;
+import com.app.forma_pago.service.FormaPagoService;
 import com.app.movimiento_stock.model.MovimientoStock;
 import com.app.movimiento_stock.repository.MovimientoStockRepository;
 import com.app.producto.dto.ProductoDto;
@@ -14,6 +16,7 @@ import com.app.producto_categoria.model.ProductoCategoria;
 import com.app.producto_categoria.repository.ProductoCategoriaRepository;
 import com.app.venta.dto.VentaDetalleDto;
 import com.app.venta.dto.VentaDto;
+import com.app.venta.dto.VentaPagoDto;
 import com.app.venta.service.VentaService;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
@@ -46,6 +49,9 @@ class KardexTest {
     @Inject
     MovimientoStockRepository movimientoStockRepository;
 
+    @Inject
+    FormaPagoService formaPagoService;
+
     @Test
     void ventaCompraYAnulacionDejanKardexConsistente() {
         ProductoCategoria categoria = productoCategoriaRepository.save(new ProductoCategoria("Test", "Test"));
@@ -63,6 +69,15 @@ class KardexTest {
         detalleVenta.setProductoId(producto.getId());
         detalleVenta.setCantidad(3);
         venta.setDetalles(List.of(detalleVenta));
+        FormaPagoDto efectivo = formaPagoService.findAllActivas().stream()
+                .filter(FormaPagoDto::isEsEfectivo)
+                .findFirst()
+                .orElseThrow();
+        VentaPagoDto pago = new VentaPagoDto();
+        pago.setFormaPagoId(efectivo.getId());
+        pago.setMonto(new BigDecimal("600"));
+        pago.setMontoRecibido(new BigDecimal("600"));
+        venta.setPagos(List.of(pago));
         VentaDto ventaGuardada = ventaService.registrarVenta(venta);
 
         assertEquals(7, stock(producto.getId()));

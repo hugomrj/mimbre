@@ -119,22 +119,31 @@ public class ReporteService {
         BigDecimal total = BigDecimal.ZERO;
         long contado = 0;
         long credito = 0;
+        long completadas = 0;
+        long anuladas = 0;
 
         ReporteDto r = base("ventas", "Ventas por período", "Facturas emitidas en el rango seleccionado");
         r.setMostrarFechas(true);
         r.setColumnas(List.of("Factura", "Fecha", "Cliente", "Condición", "Total", "Estado"));
         for (VentaDto v : ventas) {
             BigDecimal monto = nz(v.getMontoTotal());
-            total = total.add(monto);
-            if ("Contado".equalsIgnoreCase(v.getCondicion())) contado++;
-            if ("Crédito".equalsIgnoreCase(v.getCondicion())) credito++;
+            boolean anulada = "ANULADA".equalsIgnoreCase(v.getEstado());
+            if (anulada) {
+                anuladas++;
+            } else {
+                completadas++;
+                total = total.add(monto);
+                if ("Contado".equalsIgnoreCase(v.getCondicion())) contado++;
+                if ("Crédito".equalsIgnoreCase(v.getCondicion())) credito++;
+            }
             r.fila(s(v.getNumeroFactura()), fechaHora(v.getFecha()), s(v.getClienteNombre()),
                     s(v.getCondicion()), money(monto), s(v.getEstado()));
         }
         r.kpi("Total vendido", money(total));
         r.kpi("Facturas", String.valueOf(ventas.size()));
-        r.kpi("Ticket promedio", money(promedio(total, ventas.size())));
+        r.kpi("Ticket promedio", money(promedio(total, completadas)));
         r.kpi("Contado / Crédito", contado + " / " + credito);
+        r.kpi("Anuladas", String.valueOf(anuladas));
         return r;
     }
 
@@ -199,21 +208,28 @@ public class ReporteService {
                 .filter(c -> enRango(c.getFecha(), desde, hasta))
                 .toList();
         BigDecimal total = BigDecimal.ZERO;
+        long completadas = 0;
+        long anuladas = 0;
 
         ReporteDto r = base("compras", "Compras por período", "Facturas de compra del rango seleccionado");
         r.setMostrarFechas(true);
         r.setColumnas(List.of("Factura", "Fecha", "Proveedor", "Condición", "Total", "Estado"));
         for (CompraDto c : compras) {
             BigDecimal monto = nz(c.getMontoTotal());
-            total = total.add(monto);
+            if ("ANULADA".equalsIgnoreCase(c.getEstado())) {
+                anuladas++;
+            } else {
+                completadas++;
+                total = total.add(monto);
+            }
             r.fila(s(c.getNumeroFactura()), fechaHora(c.getFecha()), s(c.getProveedorNombre()),
                     s(c.getCondicion()), money(monto), s(c.getEstado()));
         }
         r.kpi("Total comprado", money(total));
         r.kpi("Facturas", String.valueOf(compras.size()));
-        r.kpi("Ticket promedio", money(promedio(total, compras.size())));
-        r.kpi("Completadas", String.valueOf(compras.stream()
-                .filter(c -> "COMPLETADA".equalsIgnoreCase(c.getEstado())).count()));
+        r.kpi("Ticket promedio", money(promedio(total, completadas)));
+        r.kpi("Completadas", String.valueOf(completadas));
+        r.kpi("Anuladas", String.valueOf(anuladas));
         return r;
     }
 
@@ -305,13 +321,17 @@ public class ReporteService {
         List<String[]> filas = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
         for (VentaDto v : ventaService.findAll()) {
-            if (!"ANULADA".equalsIgnoreCase(v.getEstado()) || !enRango(v.getFecha(), desde, hasta)) continue;
+            if (!"ANULADA".equalsIgnoreCase(v.getEstado())) continue;
+            LocalDateTime anuladaEn = v.getFechaAnulacion() != null ? v.getFechaAnulacion() : v.getFecha();
+            if (!enRango(anuladaEn, desde, hasta)) continue;
             total = total.add(nz(v.getMontoTotal()));
             filas.add(new String[]{s(v.getNumeroFactura()), "VENTA", fecha(v.getFecha()),
                     s(v.getClienteNombre()), money(v.getMontoTotal()), fechaHora(v.getFechaAnulacion())});
         }
         for (CompraDto c : compraService.findAll()) {
-            if (!"ANULADA".equalsIgnoreCase(c.getEstado()) || !enRango(c.getFecha(), desde, hasta)) continue;
+            if (!"ANULADA".equalsIgnoreCase(c.getEstado())) continue;
+            LocalDateTime anuladaEn = c.getFechaAnulacion() != null ? c.getFechaAnulacion() : c.getFecha();
+            if (!enRango(anuladaEn, desde, hasta)) continue;
             total = total.add(nz(c.getMontoTotal()));
             filas.add(new String[]{s(c.getNumeroFactura()), "COMPRA", fecha(c.getFecha()),
                     s(c.getProveedorNombre()), money(c.getMontoTotal()), fechaHora(c.getFechaAnulacion())});
@@ -421,7 +441,7 @@ public class ReporteService {
     }
 
     private Map<Long, ProductoDto> productosPorId() {
-        return productoService.findAll().stream()
+        return productoService.findAllIncluyendoInactivos().stream()
                 .filter(p -> p.getId() != null)
                 .collect(Collectors.toMap(ProductoDto::getId, p -> p, (a, b) -> a));
     }

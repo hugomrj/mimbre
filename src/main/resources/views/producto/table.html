@@ -37,6 +37,9 @@
                     <div class="product-info">
                         <span class="product-name">{{ p.nombre }}</span>
                         <span class="product-sku">{{ p.sku }}</span>
+                        {% if p.codigoBarras %}
+                        <span class="product-sku">CB: {{ p.codigoBarras }}</span>
+                        {% endif %}
                     </div>
                 </td>
                 <td><span class="price">{{ p.precioVentaMiles }}</span></td>

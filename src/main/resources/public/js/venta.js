@@ -116,6 +116,9 @@ const VentaManager = {
         if (this.itemsVenta.length === 0) {
             tbody.innerHTML = '<tr id="rowVacia"><td colspan="5" style="text-align: center; padding: 24px; color: var(--dark-text-muted);">No se han agregado productos a la venta.</td></tr>';
             totalLabel.textContent = '0';
+            if (typeof PagoPanel !== 'undefined') {
+                PagoPanel.setTotal('pagoPanelVenta', 0);
+            }
             return;
         }
 
@@ -166,9 +169,37 @@ const VentaManager = {
     },
 
     actualizarTotal: function() {
-        const total = this.itemsVenta.reduce((suma, item) => suma + item.subtotal, 0);
+        const total = this.totalVenta();
         const label = document.getElementById('labelTotalVenta');
         if (label) label.textContent = this.formatearMiles(total);
+        if (typeof PagoPanel !== 'undefined') {
+            PagoPanel.setTotal('pagoPanelVenta', total);
+        }
+    },
+
+    totalVenta: function() {
+        return this.itemsVenta.reduce((suma, item) => suma + item.subtotal, 0);
+    },
+
+    condicionActual: function() {
+        const select = document.getElementById('selectCondicion');
+        return select ? select.value : 'Contado';
+    },
+
+    actualizarCondicionPago: function() {
+        const seccion = document.getElementById('ventaPagoSection');
+        if (!seccion) return;
+        if (this.condicionActual() === 'Crédito') {
+            seccion.style.display = 'none';
+            if (typeof PagoPanel !== 'undefined') {
+                PagoPanel.limpiar('pagoPanelVenta');
+            }
+        } else {
+            seccion.style.display = '';
+            if (typeof PagoPanel !== 'undefined') {
+                PagoPanel.setTotal('pagoPanelVenta', this.totalVenta());
+            }
+        }
     },
 
     validarVenta: function() {
@@ -183,6 +214,18 @@ const VentaManager = {
         if (this.itemsVenta.length === 0) {
             this.showToast('Agregue al menos un producto a la venta', 'warning');
             return false;
+        }
+
+        if (this.condicionActual() === 'Contado' && this.totalVenta() > 0) {
+            if (typeof PagoPanel === 'undefined') {
+                this.showToast('No se pudo cargar el panel de pagos.', 'error');
+                return false;
+            }
+            const resultado = PagoPanel.validar('pagoPanelVenta');
+            if (!resultado.ok) {
+                this.showToast(resultado.message, 'warning');
+                return false;
+            }
         }
 
         return true;
@@ -201,6 +244,12 @@ const VentaManager = {
         this.itemsVenta = [];
         this.productoTemporal = null;
         this.cerrarModalProducto();
+        if (typeof PagoPanel !== 'undefined') {
+            PagoPanel.initAll();
+            PagoPanel.limpiar('pagoPanelVenta');
+            PagoPanel.setTotal('pagoPanelVenta', 0);
+        }
+        this.actualizarCondicionPago();
     }
 };
 

@@ -42,7 +42,7 @@ comprobantes y dashboard.
   - V8 RUC de proveedor obligatorio.
   - V9 precios de venta y compra del producto.
 - Datos movidos de `./data`/`target/data` a **`~/.mimbre/data`**.
-- `BackupService`: `CHECKPOINT` + copia a `~/.mimbre/backups`, retención 30 días.
+- `BackupService`: `BACKUP TO` de H2 a `~/.mimbre/backups` (`.zip`), compatibilidad con `.mv.db` antiguos y retención 30 días. La restauración guarda primero una copia de la base actual.
 - Soft delete en producto, cliente y proveedor; listados filtran activos.
 - Errores de integridad devueltos como HTTP 400.
 - Proveedores con campos opcionales; email vacío válido (`@Pattern`) y RUC/email vacíos normalizados a `NULL`.
@@ -66,10 +66,15 @@ comprobantes y dashboard.
 - Selectores de cliente, proveedor, producto y condición migrados a `vanilla-select`.
 - Modal de producto más ancho (`760px`).
 - Formulario de venta/compra: sin título “Detalle de Productos”, botón Agregar a la derecha y secundario, total alineado.
+- POS v1: carga por código de barras, carga manual, cliente con alta rápida, formas de pago mixtas y vuelto; pagos también en Ventas.
 
 ### Tests
-- **13 tests**, última corrida completa: 13/13.
-  - humo de contexto, baseline Flyway, migración legacy, 3 de integridad, seed, kardex, 2 de numeración y 2 de proveedor.
+- **30 tests**, última corrida completa: 30/30 (incluye reportes, validaciones, pagos/código de barras, dashboard, alertas, backup y restauración).
+  - humo de contexto, baseline Flyway, migración legacy, integridad, seed, kardex, numeración, proveedor, reportes, validaciones, pagos/código de barras, dashboard, alertas, backup y restauración.
+- Dashboard rediseñado: 4 tarjetas KPI, alertas de costos y stock dormido, reposición con días de cobertura, mejor día/franja, ventas por categoría, medios de pago, ventas/ganancia y paleta monocroma `--chart-1..5` del tema.
+- Reportes accesibles desde un submenú del menú lateral; se eliminó el hub de tarjetas.
+- Centro de alertas en `/ui/alertas` con detalle de productos sin costo y stock dormido; campana en la barra superior y paleta en el pie del menú lateral.
+- Seis paletas (Cyan, Emerald, Orange, Bordó, Violet, Grafito) con primary adaptado por tema para mantener contraste.
 - Después de esa corrida hubo cambios de dashboard/UI; **volver a correr tests al retomar**.
 
 ---
@@ -100,7 +105,6 @@ comprobantes y dashboard.
 
 ### UX de venta pendiente (no está en un hito formal)
 - Consumidor final / venta sin cliente.
-- Forma de pago (efectivo, transferencia, tarjeta) y **vuelto**.
 - Descuento por línea o global.
 - Vencimiento y cuenta por cobrar para ventas a crédito (se solapa con M5).
 - Imprimir/PDF de la factura.

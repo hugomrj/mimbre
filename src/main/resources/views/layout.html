@@ -19,8 +19,10 @@
     <script src="/js/ui.js"></script>
 
     <!-- ✅ 2. Lógica de Dominio (Carritos de Venta y Compra) -->
+    <script src="/js/pagos.js"></script>
     <script src="/js/venta.js"></script>
     <script src="/js/compra.js"></script>
+    <script src="/js/pos.js"></script>
 
     <script src="/vendor/vanilla-select/vanilla-select.js"></script>
 
@@ -78,6 +80,9 @@
                 <i class="fas fa-chevron-down nav-chevron"></i>
             </button>
             <div class="nav-sub">
+                <a href="/ui/pos" class="nav-sub-item"
+                   hx-get="/ui/pos" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>POS</span></a>
                 <a href="/ui/ventas/list" class="nav-sub-item"
                    hx-get="/ui/ventas/list" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
                    onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Ventas</span></a>
@@ -90,20 +95,54 @@
             </div>
 
             <!-- Reportes -->
-            <a href="/ui/reportes" class="nav-item"
-               hx-get="/ui/reportes" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
-               onclick="navTo(this, event)">
+            <button class="nav-item" onclick="toggleSub(this)">
                 <i class="fas fa-chart-bar nav-icon"></i>
                 <span class="nav-label">Reportes</span>
-            </a>
+                <i class="fas fa-chevron-down nav-chevron"></i>
+            </button>
+            <div class="nav-sub nav-sub--reportes">
+                <a href="/ui/reportes/resumen" class="nav-sub-item"
+                   hx-get="/ui/reportes/resumen" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Resumen ejecutivo</span></a>
+                <a href="/ui/reportes/ventas" class="nav-sub-item"
+                   hx-get="/ui/reportes/ventas" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Ventas por período</span></a>
+                <a href="/ui/reportes/ventas-producto" class="nav-sub-item"
+                   hx-get="/ui/reportes/ventas-producto" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Ventas por producto</span></a>
+                <a href="/ui/reportes/ventas-cliente" class="nav-sub-item"
+                   hx-get="/ui/reportes/ventas-cliente" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Ventas por cliente</span></a>
+                <a href="/ui/reportes/compras" class="nav-sub-item"
+                   hx-get="/ui/reportes/compras" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Compras por período</span></a>
+                <a href="/ui/reportes/compras-proveedor" class="nav-sub-item"
+                   hx-get="/ui/reportes/compras-proveedor" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Compras por proveedor</span></a>
+                <a href="/ui/reportes/inventario" class="nav-sub-item"
+                   hx-get="/ui/reportes/inventario" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Inventario valorizado</span></a>
+                <a href="/ui/reportes/movimientos" class="nav-sub-item"
+                   hx-get="/ui/reportes/movimientos" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Movimientos de stock</span></a>
+                <a href="/ui/reportes/anulaciones" class="nav-sub-item"
+                   hx-get="/ui/reportes/anulaciones" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Anulaciones</span></a>
+                <a href="/ui/reportes/sin-movimiento" class="nav-sub-item" title="Productos sin movimiento"
+                   hx-get="/ui/reportes/sin-movimiento" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Sin movimiento</span></a>
+                <a href="/ui/reportes/margen" class="nav-sub-item"
+                   hx-get="/ui/reportes/margen" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   onclick="navTo(this, event)"><span class="nav-sub-dot"></span><span>Margen estimado</span></a>
+            </div>
         </nav>
 
         <div class="sidebar-footer">
             <div class="sidebar-user">
                 <div class="sidebar-user-avatar">A</div>
-                <a class="sidebar-icon-btn" href="/ui/configuracion"
-                   hx-get="/ui/configuracion" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
-                   title="Configuración"><i class="fas fa-gear"></i></a>
+                <button class="sidebar-icon-btn" type="button" onclick="openSettingsModal()" title="Personalizar paleta">
+                    <i class="fas fa-palette"></i>
+                </button>
             </div>
         </div>
     </aside>
@@ -123,9 +162,11 @@
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
-                <button class="navbar-btn" onclick="openSettingsModal()" title="Personalizar paleta">
-                    <i class="fas fa-palette"></i>
-                </button>
+                <a class="navbar-btn navbar-btn--alertas" href="/ui/alertas"
+                   hx-get="/ui/alertas" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+                   title="Alertas">
+                    <i class="fas fa-bell"></i>
+                </a>
                 <div class="navbar-avatar">A</div>
             </div>
         </header>

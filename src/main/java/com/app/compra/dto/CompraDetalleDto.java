@@ -2,6 +2,9 @@ package com.app.compra.dto;
 
 import com.app.utils.FormatoNumero;
 import io.micronaut.serde.annotation.Serdeable;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 
@@ -9,9 +12,16 @@ import java.math.BigDecimal;
 public class CompraDetalleDto {
     private Long id;
     private Long compraId;
+
+    @NotNull(message = "El producto de cada línea es obligatorio")
     private Long productoId;
     private String productoNombre;
+
+    @NotNull(message = "La cantidad es obligatoria")
+    @Positive(message = "La cantidad debe ser mayor a cero")
     private Integer cantidad;
+
+    @DecimalMin(value = "0.0", message = "El precio de compra no puede ser negativo")
     private BigDecimal precioCosto;
     private BigDecimal subtotal;
 

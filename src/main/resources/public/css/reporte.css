@@ -183,6 +183,17 @@ body {
 .reporte-total span { color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; }
 .reporte-total strong { font-size: 24px; }
 
+.reporte-subtitulo {
+    margin: 22px 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #374151;
+}
+
+.reporte-tabla--pagos tbody td { padding-top: 9px; padding-bottom: 9px; }
+
 .reporte-pie {
     margin-top: 36px;
     padding-top: 12px;

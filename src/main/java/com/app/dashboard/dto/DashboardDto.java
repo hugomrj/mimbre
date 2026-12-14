@@ -16,6 +16,7 @@ public class DashboardDto {
     // KPIs
     private BigDecimal totalVentasMes = BigDecimal.ZERO;
     private BigDecimal totalVentasHoy = BigDecimal.ZERO;
+    private BigDecimal totalVentasMesAnterior = BigDecimal.ZERO;
     private BigDecimal ticketPromedio = BigDecimal.ZERO;
     private BigDecimal totalComprasMes = BigDecimal.ZERO;
     private BigDecimal gananciaEstimadaMes = BigDecimal.ZERO;
@@ -26,6 +27,7 @@ public class DashboardDto {
     private Integer totalClientesCount = 0;
     private Integer totalProveedoresCount = 0;
     private Integer productosBajoStockCount = 0;
+    private Integer productosSinCostoCount = 0;
 
     // Series
     private List<String> fechasVentas = new ArrayList<>();
@@ -34,20 +36,33 @@ public class DashboardDto {
     private List<BigDecimal> categoriasMontos = new ArrayList<>();
     private List<String> topProductosLabels = new ArrayList<>();
     private List<Integer> topProductosCantidades = new ArrayList<>();
+    private List<BigDecimal> topProductosMontos = new ArrayList<>();
     private List<String> condicionesLabels = new ArrayList<>();
     private List<BigDecimal> condicionesMontos = new ArrayList<>();
+    private List<String> mediosPagoLabels = new ArrayList<>();
+    private List<BigDecimal> mediosPagoMontos = new ArrayList<>();
     private List<String> mesesLabels = new ArrayList<>();
     private List<BigDecimal> ventasPorMes = new ArrayList<>();
     private List<BigDecimal> comprasPorMes = new ArrayList<>();
+    private List<BigDecimal> gananciasPorMes = new ArrayList<>();
 
     private List<ProductoDto> productosBajoStockList = new ArrayList<>();
+    private List<ProductoReposicionDto> reposicionSugerida = new ArrayList<>();
     private List<VentaDto> ultimasVentas = new ArrayList<>();
+    private Integer productosSinMovimientoCount = 0;
+    private BigDecimal valorStockDormido = BigDecimal.ZERO;
+    private List<String> productosSinMovimientoNombres = new ArrayList<>();
+    private String mejorDiaSemana;
+    private String mejorFranjaHoraria;
 
     public BigDecimal getTotalVentasMes() { return totalVentasMes; }
     public void setTotalVentasMes(BigDecimal totalVentasMes) { this.totalVentasMes = totalVentasMes; }
 
     public BigDecimal getTotalVentasHoy() { return totalVentasHoy; }
     public void setTotalVentasHoy(BigDecimal totalVentasHoy) { this.totalVentasHoy = totalVentasHoy; }
+
+    public BigDecimal getTotalVentasMesAnterior() { return totalVentasMesAnterior; }
+    public void setTotalVentasMesAnterior(BigDecimal totalVentasMesAnterior) { this.totalVentasMesAnterior = totalVentasMesAnterior; }
 
     public BigDecimal getTicketPromedio() { return ticketPromedio; }
     public void setTicketPromedio(BigDecimal ticketPromedio) { this.ticketPromedio = ticketPromedio; }
@@ -79,6 +94,9 @@ public class DashboardDto {
     public Integer getProductosBajoStockCount() { return productosBajoStockCount; }
     public void setProductosBajoStockCount(Integer productosBajoStockCount) { this.productosBajoStockCount = productosBajoStockCount; }
 
+    public Integer getProductosSinCostoCount() { return productosSinCostoCount; }
+    public void setProductosSinCostoCount(Integer productosSinCostoCount) { this.productosSinCostoCount = productosSinCostoCount; }
+
     public List<String> getFechasVentas() { return fechasVentas; }
     public void setFechasVentas(List<String> fechasVentas) { this.fechasVentas = fechasVentas; }
 
@@ -97,11 +115,20 @@ public class DashboardDto {
     public List<Integer> getTopProductosCantidades() { return topProductosCantidades; }
     public void setTopProductosCantidades(List<Integer> topProductosCantidades) { this.topProductosCantidades = topProductosCantidades; }
 
+    public List<BigDecimal> getTopProductosMontos() { return topProductosMontos; }
+    public void setTopProductosMontos(List<BigDecimal> topProductosMontos) { this.topProductosMontos = topProductosMontos; }
+
     public List<String> getCondicionesLabels() { return condicionesLabels; }
     public void setCondicionesLabels(List<String> condicionesLabels) { this.condicionesLabels = condicionesLabels; }
 
     public List<BigDecimal> getCondicionesMontos() { return condicionesMontos; }
     public void setCondicionesMontos(List<BigDecimal> condicionesMontos) { this.condicionesMontos = condicionesMontos; }
+
+    public List<String> getMediosPagoLabels() { return mediosPagoLabels; }
+    public void setMediosPagoLabels(List<String> mediosPagoLabels) { this.mediosPagoLabels = mediosPagoLabels; }
+
+    public List<BigDecimal> getMediosPagoMontos() { return mediosPagoMontos; }
+    public void setMediosPagoMontos(List<BigDecimal> mediosPagoMontos) { this.mediosPagoMontos = mediosPagoMontos; }
 
     public List<String> getMesesLabels() { return mesesLabels; }
     public void setMesesLabels(List<String> mesesLabels) { this.mesesLabels = mesesLabels; }
@@ -112,9 +139,30 @@ public class DashboardDto {
     public List<BigDecimal> getComprasPorMes() { return comprasPorMes; }
     public void setComprasPorMes(List<BigDecimal> comprasPorMes) { this.comprasPorMes = comprasPorMes; }
 
+    public List<BigDecimal> getGananciasPorMes() { return gananciasPorMes; }
+    public void setGananciasPorMes(List<BigDecimal> gananciasPorMes) { this.gananciasPorMes = gananciasPorMes; }
+
     public List<ProductoDto> getProductosBajoStockList() { return productosBajoStockList; }
     public void setProductosBajoStockList(List<ProductoDto> productosBajoStockList) { this.productosBajoStockList = productosBajoStockList; }
 
+    public List<ProductoReposicionDto> getReposicionSugerida() { return reposicionSugerida; }
+    public void setReposicionSugerida(List<ProductoReposicionDto> reposicionSugerida) { this.reposicionSugerida = reposicionSugerida; }
+
     public List<VentaDto> getUltimasVentas() { return ultimasVentas; }
     public void setUltimasVentas(List<VentaDto> ultimasVentas) { this.ultimasVentas = ultimasVentas; }
+
+    public Integer getProductosSinMovimientoCount() { return productosSinMovimientoCount; }
+    public void setProductosSinMovimientoCount(Integer productosSinMovimientoCount) { this.productosSinMovimientoCount = productosSinMovimientoCount; }
+
+    public BigDecimal getValorStockDormido() { return valorStockDormido; }
+    public void setValorStockDormido(BigDecimal valorStockDormido) { this.valorStockDormido = valorStockDormido; }
+
+    public List<String> getProductosSinMovimientoNombres() { return productosSinMovimientoNombres; }
+    public void setProductosSinMovimientoNombres(List<String> productosSinMovimientoNombres) { this.productosSinMovimientoNombres = productosSinMovimientoNombres; }
+
+    public String getMejorDiaSemana() { return mejorDiaSemana; }
+    public void setMejorDiaSemana(String mejorDiaSemana) { this.mejorDiaSemana = mejorDiaSemana; }
+
+    public String getMejorFranjaHoraria() { return mejorFranjaHoraria; }
+    public void setMejorFranjaHoraria(String mejorFranjaHoraria) { this.mejorFranjaHoraria = mejorFranjaHoraria; }
 }

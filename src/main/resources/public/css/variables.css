@@ -15,7 +15,9 @@
 }
 
 body {
-    --primary: #0891B2;
+    /* Color base de la paleta. El primary efectivo se adapta al tema. */
+    --primary-base: #0891B2;
+    --primary: color-mix(in srgb, var(--primary-base) 85%, #FFFFFF);
 
     /* ✅ FONDO MÁS ACLARADO: Gris Carbón en vez de Negro Puro */
     --bg-app: #18181B;              /* Un gris oscuro pero amigable */
@@ -36,16 +38,18 @@ body {
     --chart-5: color-mix(in srgb, var(--primary) 50%, #FFFFFF);
 }
 
-/* LAS PALETAS (Sin cambios) */
-[data-palette="cyan"]    { --primary: #0891B2; }
-[data-palette="emerald"] { --primary: #059669; }
-[data-palette="orange"]  { --primary: #EA580C; }
-[data-palette="sunset"]  { --primary: #E11D48; }
-[data-palette="violet"]  { --primary: #7C3AED; }
+/* LAS PALETAS */
+[data-palette="cyan"]    { --primary-base: #0891B2; }
+[data-palette="emerald"] { --primary-base: #059669; }
+[data-palette="orange"]  { --primary-base: #EA580C; }
+[data-palette="bordo"]   { --primary-base: #B84A5C; }
+[data-palette="violet"]  { --primary-base: #7C3AED; }
+[data-palette="grafito"] { --primary-base: #64748B; }
 
 /* MODO CLARO (Sin cambios) */
 body[data-theme="light"] {
     color-scheme: light;
+    --primary: color-mix(in srgb, var(--primary-base) 85%, #000000);
     --bg-app: #F4F4F5;
     --bg-surface: transparent;
     --bg-surface-hover: #E4E4E7;

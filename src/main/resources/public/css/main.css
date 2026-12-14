@@ -6,4 +6,6 @@
 @import 'base.css';
 @import 'layout.css';
 @import 'components.css';
+@import 'pagos.css';
+@import 'pos.css';
 @import 'animations.css';

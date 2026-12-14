@@ -12,46 +12,11 @@
     <div class="kpi-card">
         <div class="kpi-header">
             <div class="kpi-icon kpi-icon-primary"><i class="fas fa-wallet"></i></div>
-            <span class="kpi-badge kpi-badge-primary">Mes</span>
+            <span class="kpi-badge kpi-badge-primary" id="variacionMes">Mes</span>
         </div>
-        <div class="kpi-value" id="kpiVentasMes">₲ 0</div>
+        <div class="kpi-value" id="kpiVentasMes">0</div>
         <div class="kpi-label">Ventas del mes</div>
-    </div>
-
-    <div class="kpi-card">
-        <div class="kpi-header">
-            <div class="kpi-icon kpi-icon-success"><i class="fas fa-cash-register"></i></div>
-            <span class="kpi-badge kpi-badge-success">Hoy</span>
-        </div>
-        <div class="kpi-value" id="kpiVentasHoy">₲ 0</div>
-        <div class="kpi-label">Ventas de hoy</div>
-    </div>
-
-    <div class="kpi-card">
-        <div class="kpi-header">
-            <div class="kpi-icon kpi-icon-secondary"><i class="fas fa-receipt"></i></div>
-            <span class="kpi-badge kpi-badge-secondary">Promedio</span>
-        </div>
-        <div class="kpi-value" id="kpiTicket">₲ 0</div>
-        <div class="kpi-label">Ticket promedio</div>
-    </div>
-
-    <div class="kpi-card">
-        <div class="kpi-header">
-            <div class="kpi-icon kpi-icon-warning"><i class="fas fa-file-invoice-dollar"></i></div>
-            <span class="kpi-badge kpi-badge-warning">Mes</span>
-        </div>
-        <div class="kpi-value" id="kpiFacturasMes">0</div>
-        <div class="kpi-label">Facturas del mes</div>
-    </div>
-
-    <div class="kpi-card">
-        <div class="kpi-header">
-            <div class="kpi-icon kpi-icon-warning"><i class="fas fa-truck-ramp-box"></i></div>
-            <span class="kpi-badge kpi-badge-warning">Mes</span>
-        </div>
-        <div class="kpi-value" id="kpiComprasMes">₲ 0</div>
-        <div class="kpi-label">Compras del mes</div>
+        <div class="kpi-subline">Hoy <strong id="kpiVentasHoySub">0</strong></div>
     </div>
 
     <div class="kpi-card">
@@ -59,17 +24,19 @@
             <div class="kpi-icon kpi-icon-success"><i class="fas fa-chart-line"></i></div>
             <span class="kpi-badge kpi-badge-success">Estimada</span>
         </div>
-        <div class="kpi-value" id="kpiGanancia">₲ 0</div>
+        <div class="kpi-value" id="kpiGanancia">0</div>
         <div class="kpi-label">Ganancia del mes</div>
+        <div class="kpi-subline">Margen <strong id="margenMes">—</strong></div>
     </div>
 
     <div class="kpi-card">
         <div class="kpi-header">
-            <div class="kpi-icon kpi-icon-primary"><i class="fas fa-warehouse"></i></div>
-            <span class="kpi-badge kpi-badge-primary">Costo</span>
+            <div class="kpi-icon kpi-icon-secondary"><i class="fas fa-receipt"></i></div>
+            <span class="kpi-badge kpi-badge-secondary">Promedio</span>
         </div>
-        <div class="kpi-value" id="kpiInventario">₲ 0</div>
-        <div class="kpi-label">Valor inventario</div>
+        <div class="kpi-value" id="kpiTicket">0</div>
+        <div class="kpi-label">Ticket promedio</div>
+        <div class="kpi-subline"><strong id="kpiFacturasMesSub">0</strong> facturas del mes</div>
     </div>
 
     <div class="kpi-card">
@@ -79,56 +46,65 @@
         </div>
         <div class="kpi-value" id="kpiBajoStock">0</div>
         <div class="kpi-label">Bajo stock</div>
+        <div class="kpi-subline">Stock ≤ mínimo</div>
     </div>
 </div>
 
 <div class="dashboard-inline-stats">
+    <span>Compras del mes: <strong id="statComprasMes">0</strong></span>
+    <span>Valor inventario: <strong id="statInventario">0</strong></span>
     <span>Productos: <strong id="statProductos">0</strong></span>
     <span>Clientes: <strong id="statClientes">0</strong></span>
     <span>Proveedores: <strong id="statProveedores">0</strong></span>
-    <span>Facturas históricas: <strong id="statFacturas">0</strong></span>
 </div>
 
-<!-- EVOLUCIÓN -->
-<div class="table-card chart-card chart-card--full" style="margin-bottom:16px;">
-    <div class="chart-header-row">
-        <div>
-            <h3 class="chart-title"><i class="fas fa-chart-area"></i> Ingresos por día</h3>
-            <p class="chart-subtitle">Ventas de los últimos 14 días</p>
-        </div>
-        <div style="text-align:right;">
-            <div class="chart-total" id="totalPeriodo">₲ 0</div>
-            <span class="kpi-badge kpi-badge-success" id="variacionPeriodo">14 días</span>
-        </div>
-    </div>
-    <div class="chart-box"><canvas id="chartVentasDia"></canvas></div>
+<div class="dashboard-insights" id="dashboardInsights" style="display: none;">
+    <span class="dashboard-insight">
+        <i class="fas fa-calendar-day"></i> Mejor día: <strong id="mejorDiaSemana">—</strong>
+    </span>
+    <span class="dashboard-insight">
+        <i class="fas fa-clock"></i> Mejor franja: <strong id="mejorFranjaHoraria">—</strong>
+    </span>
 </div>
 
-<!-- COMPOSICIÓN + MENSUAL -->
+<!-- INGRESOS + MENSUAL -->
 <div class="dashboard-grid">
     <div class="table-card chart-card">
-        <h3 class="chart-title"><i class="fas fa-chart-pie"></i> Composición del mes</h3>
-        <p class="chart-subtitle">Categoría y condición de venta</p>
-        <div class="donuts-grid">
-            <div class="donut-block">
-                <div class="chart-box chart-box--donut"><canvas id="chartCategorias"></canvas></div>
-                <div class="donut-caption">Por categoría</div>
+        <div class="chart-header-row">
+            <div>
+                <h3 class="chart-title"><i class="fas fa-chart-area"></i> Ingresos por día</h3>
+                <p class="chart-subtitle">Ventas de los últimos 14 días</p>
             </div>
-            <div class="donut-block">
-                <div class="chart-box chart-box--donut"><canvas id="chartCondiciones"></canvas></div>
-                <div class="donut-caption">Contado vs crédito</div>
+            <div style="text-align:right;">
+                <div class="chart-total" id="totalPeriodo">0</div>
+                <span class="kpi-badge kpi-badge-success" id="variacionPeriodo">14 días</span>
             </div>
         </div>
+        <div class="chart-box"><canvas id="chartVentasDia"></canvas></div>
     </div>
 
     <div class="table-card chart-card">
-        <h3 class="chart-title"><i class="fas fa-scale-balanced"></i> Ventas vs compras</h3>
+        <h3 class="chart-title"><i class="fas fa-chart-column"></i> Ventas y ganancia estimada</h3>
         <p class="chart-subtitle">Últimos 6 meses</p>
         <div class="chart-box"><canvas id="chartMensual"></canvas></div>
     </div>
 </div>
+<!-- CATEGORÍAS + MEDIOS DE PAGO -->
+<div class="dashboard-grid">
+    <div class="table-card chart-card">
+        <h3 class="chart-title"><i class="fas fa-chart-bar"></i> Ventas por categoría</h3>
+        <p class="chart-subtitle">Top 4 + otros · mes actual</p>
+        <div class="chart-box"><canvas id="chartCategorias"></canvas></div>
+    </div>
 
-<!-- TOP PRODUCTOS + BAJO STOCK -->
+    <div class="table-card chart-card">
+        <h3 class="chart-title"><i class="fas fa-credit-card"></i> Medios de pago</h3>
+        <p class="chart-subtitle">Pagos registrados del mes</p>
+        <div class="chart-box chart-box--donut"><canvas id="chartMediosPago"></canvas></div>
+    </div>
+</div>
+
+<!-- TOP PRODUCTOS + REPOSICIÓN -->
 <div class="dashboard-bottom">
     <div class="table-card chart-card">
         <h3 class="chart-title"><i class="fas fa-ranking-star"></i> Top productos del mes</h3>
@@ -138,18 +114,19 @@
     </div>
 
     <div class="table-card chart-card">
-        <h3 class="chart-title"><i class="fas fa-triangle-exclamation"></i> Productos con bajo stock</h3>
+        <h3 class="chart-title"><i class="fas fa-boxes-stacked"></i> Reposición sugerida</h3>
+        <p class="chart-subtitle">Según ventas de los últimos 30 días</p>
         <table class="data-table">
             <thead>
             <tr>
                 <th>Producto</th>
                 <th>Stock</th>
-                <th>Mín.</th>
+                <th>Días</th>
                 <th style="text-align:right">Acciones</th>
             </tr>
             </thead>
-            <tbody id="tbodyBajoStock">
-            <tr><td colspan="4" class="empty-state">Sin alertas</td></tr>
+            <tbody id="tbodyReposicion">
+            <tr><td colspan="4" class="empty-state">Sin necesidades de reposición</td></tr>
             </tbody>
         </table>
     </div>
@@ -157,52 +134,100 @@
 
 <script>
     (function () {
-        const fmt = (valor) => '₲ ' + Number(valor || 0).toLocaleString('es-PY');
+        const fmt = (valor) => Number(valor || 0).toLocaleString('es-PY');
         const esc = (texto) => String(texto == null ? '' : texto).replace(/[&<>"']/g, c => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[c]));
 
-        const style = getComputedStyle(document.body);
-        const css = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
-        const textMain = css('--text-main', '#E2E8F0');
-        const textMuted = css('--text-muted', '#94A3B8');
-        const border = css('--border-line', '#334155');
-        const bgApp = css('--bg-app', '#0F172A');
-        const primary = css('--primary', '#06B6D4');
-        const danger = css('--danger', '#F43F5E');
-
-        // Secuencia de 5 colores derivada del color principal de la paleta.
-        const mezclar = (color, destino, peso) => {
-            if (!color.startsWith('#') || !destino.startsWith('#')) return color;
-            const a = color.replace('#', '');
-            const b = destino.replace('#', '');
-            const fullA = a.length === 3 ? a.split('').map(c => c + c).join('') : a;
-            const fullB = b.length === 3 ? b.split('').map(c => c + c).join('') : b;
-            const w = Math.max(0, Math.min(1, peso));
-            const canal = (hex, i) => parseInt(hex.substring(i, i + 2), 16);
-            const r = Math.round(canal(fullA, 0) * (1 - w) + canal(fullB, 0) * w);
-            const g = Math.round(canal(fullA, 2) * (1 - w) + canal(fullB, 2) * w);
-            const bl = Math.round(canal(fullA, 4) * (1 - w) + canal(fullB, 4) * w);
-            const hex = n => n.toString(16).padStart(2, '0');
-            return `#${hex(r)}${hex(g)}${hex(bl)}`;
+        const normalizarColor = (valor, fallback) => {
+            if (!valor) return fallback;
+            const srgb = valor.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/);
+            if (srgb) {
+                const r = Math.round(parseFloat(srgb[1]) * 255);
+                const g = Math.round(parseFloat(srgb[2]) * 255);
+                const b = Math.round(parseFloat(srgb[3]) * 255);
+                const a = srgb[4] != null ? parseFloat(srgb[4]) : 1;
+                return a < 1 ? `rgba(${r}, ${g}, ${b}, ${a})` : `rgb(${r}, ${g}, ${b})`;
+            }
+            if (valor.startsWith('#') || valor.startsWith('rgb') || valor.startsWith('hsl')) return valor;
+            return fallback;
+        };
+        const cssColor = (name, fallback) => {
+            const probador = document.createElement('span');
+            probador.style.display = 'none';
+            probador.style.color = `var(${name})`;
+            document.body.appendChild(probador);
+            const color = getComputedStyle(probador).color;
+            probador.remove();
+            return normalizarColor(color, fallback);
         };
 
-        const chart1 = mezclar(primary, '#000000', 0.50);
-        const chart2 = mezclar(primary, '#000000', 0.25);
-        const chart3 = primary;
-        const chart4 = mezclar(primary, '#FFFFFF', 0.25);
-        const chart5 = mezclar(primary, '#FFFFFF', 0.50);
-        const chartNeutro = mezclar(primary, '#64748B', 0.65);
-        const chartPalette = [chart1, chart2, chart3, chart4, chart5];
+        let textMain, textMuted, border, bgApp, primary, danger;
+        let chart1, chart2, chart3, chart4, chart5, chartPalette;
+        let commonOptions;
 
         const alpha = (color, a) => {
-            if (!color.startsWith('#')) return color;
-            const hex = color.replace('#', '');
-            const full = hex.length === 3 ? hex.split('').map(c => c + c).join('') : hex;
-            const r = parseInt(full.substring(0, 2), 16);
-            const g = parseInt(full.substring(2, 4), 16);
-            const b = parseInt(full.substring(4, 6), 16);
-            return `rgba(${r}, ${g}, ${b}, ${a})`;
+            if (!color) return color;
+            if (color.startsWith('#')) {
+                const hex = color.replace('#', '');
+                const full = hex.length === 3 ? hex.split('').map(c => c + c).join('') : hex;
+                const r = parseInt(full.substring(0, 2), 16);
+                const g = parseInt(full.substring(2, 4), 16);
+                const b = parseInt(full.substring(4, 6), 16);
+                return `rgba(${r}, ${g}, ${b}, ${a})`;
+            }
+            const rgb = color.match(/^rgba?\(([^)]+)\)$/);
+            if (rgb) {
+                const partes = rgb[1].split(',').map(p => parseFloat(p.trim()));
+                return `rgba(${partes[0]}, ${partes[1]}, ${partes[2]}, ${a})`;
+            }
+            return color;
+        };
+
+        const resolverColores = () => {
+            textMain = cssColor('--text-main', '#E2E8F0');
+            textMuted = cssColor('--text-muted', '#94A3B8');
+            border = cssColor('--border-line', '#334155');
+            bgApp = cssColor('--bg-app', '#0F172A');
+            primary = cssColor('--primary', '#0891B2');
+            danger = cssColor('--state-danger-text', '#F43F5E');
+
+            // La paleta monocroma viene definida en variables.css (--chart-1..5).
+            chart1 = cssColor('--chart-1', primary);
+            chart2 = cssColor('--chart-2', primary);
+            chart3 = cssColor('--chart-3', primary);
+            chart4 = cssColor('--chart-4', primary);
+            chart5 = cssColor('--chart-5', primary);
+            chartPalette = [chart5, chart4, chart3, chart2, chart1];
+
+            commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: bgApp,
+                        titleColor: textMain,
+                        bodyColor: textMain,
+                        borderColor: border,
+                        borderWidth: 1,
+                        padding: 10
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: textMuted, font: { family: 'Inter', size: 10 } } },
+                    y: { grid: { color: alpha(border, 0.5) }, ticks: { color: textMuted, font: { family: 'Inter', size: 10 } } }
+                }
+            };
+        };
+
+        const coloresMonocromos = (cantidad) => {
+            const base = [chart5, chart4, chart3, chart2, chart1];
+            if (cantidad <= 1) return [chart3];
+            if (cantidad === 2) return [chart3, chart1];
+            if (cantidad === 3) return [chart5, chart3, chart1];
+            if (cantidad === 4) return [chart5, chart4, chart3, chart1];
+            return Array.from({ length: cantidad }, (_, i) => base[i % base.length]);
         };
 
         const setText = (id, value) => {
@@ -220,26 +245,6 @@
             },
             afterDatasetDraw(chart) {
                 chart.ctx.restore();
-            }
-        };
-
-        const commonOptions = {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    backgroundColor: bgApp,
-                    titleColor: textMain,
-                    bodyColor: textMain,
-                    borderColor: border,
-                    borderWidth: 1,
-                    padding: 10
-                }
-            },
-            scales: {
-                x: { grid: { display: false }, ticks: { color: textMuted, font: { family: 'Inter', size: 10 } } },
-                y: { grid: { color: alpha(border, 0.5) }, ticks: { color: textMuted, font: { family: 'Inter', size: 10 } } }
             }
         };
 
@@ -293,55 +298,66 @@
                 });
             }
 
-            // Dos doughnuts chicos en una sola tarjeta.
+            // Barras monocromas por categoría.
             const categorias = data.categoriasLabels || [];
             const montosCategorias = data.categoriasMontos || [];
             const hayCategorias = categorias.length > 0 && montosCategorias.some(v => Number(v) > 0);
             const catCanvas = document.getElementById('chartCategorias');
             if (catCanvas) {
+                const coloresCategorias = coloresMonocromos(categorias.length);
                 charts.categorias = new Chart(catCanvas, {
-                    type: 'doughnut',
+                    type: 'bar',
                     data: {
                         labels: hayCategorias ? categorias : ['Sin ventas'],
                         datasets: [{
-                            data: hayCategorias ? montosCategorias : [1],
+                            data: hayCategorias ? montosCategorias : [0],
                             backgroundColor: hayCategorias
-                                ? [...chartPalette, chartNeutro]
-                                : ['#334155'],
-                            borderWidth: 0,
-                            hoverOffset: 6,
-                            spacing: 2
+                                ? coloresCategorias
+                                : [alpha(chart3, 0.25)],
+                            borderRadius: 6,
+                            borderSkipped: false,
+                            maxBarThickness: 48
                         }]
                     },
-                    options: {
-                        responsive: true, maintainAspectRatio: false, cutout: '68%',
+                    options: Object.assign({}, commonOptions, {
                         plugins: {
-                            legend: {
-                                position: 'bottom',
-                                labels: { color: textMuted, font: { family: 'Inter', size: 10 }, boxWidth: 8, padding: 8 }
-                            },
+                            legend: { display: false },
                             tooltip: {
                                 backgroundColor: bgApp, titleColor: textMain, bodyColor: textMain,
                                 borderColor: border, borderWidth: 1,
-                                callbacks: { label: ctx2 => ctx2.label + ': ' + fmt(ctx2.parsed) }
+                                callbacks: { label: ctx2 => fmt(ctx2.parsed.y) }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: textMuted, font: { family: 'Inter', size: 10 } }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                grid: { display: false },
+                                ticks: { display: false }
                             }
                         }
-                    }
+                    })
                 });
             }
 
-            const condiciones = data.condicionesLabels || [];
-            const montosCondiciones = data.condicionesMontos || [];
-            const hayCondiciones = montosCondiciones.some(v => Number(v) > 0);
-            const condCanvas = document.getElementById('chartCondiciones');
-            if (condCanvas) {
-                charts.condiciones = new Chart(condCanvas, {
+            // Medios de pago del mes.
+            const mediosPago = data.mediosPagoLabels || [];
+            const montosMediosPago = data.mediosPagoMontos || [];
+            const hayMediosPago = mediosPago.length > 0 && montosMediosPago.some(v => Number(v) > 0);
+            const mediosCanvas = document.getElementById('chartMediosPago');
+            if (mediosCanvas) {
+                charts.mediosPago = new Chart(mediosCanvas, {
                     type: 'doughnut',
                     data: {
-                        labels: hayCondiciones ? condiciones : ['Sin ventas'],
+                        labels: hayMediosPago ? mediosPago : ['Sin pagos'],
                         datasets: [{
-                            data: hayCondiciones ? montosCondiciones : [1],
-                            backgroundColor: hayCondiciones ? [chart3, chart2] : ['#334155'],
+                            data: hayMediosPago ? montosMediosPago : [1],
+                            backgroundColor: hayMediosPago
+                                ? coloresMonocromos(mediosPago.length)
+                                : [alpha(chart3, 0.25)],
                             borderWidth: 0,
                             hoverOffset: 6,
                             spacing: 2
@@ -364,16 +380,16 @@
                 });
             }
 
-            // Ventas vs compras con barras degradadas.
+            // Ventas y ganancia estimada de los últimos 6 meses.
             const mensualCanvas = document.getElementById('chartMensual');
             if (mensualCanvas) {
                 const ctx = mensualCanvas.getContext('2d');
                 const gVentas = ctx.createLinearGradient(0, 0, 0, 210);
                 gVentas.addColorStop(0, alpha(primary, 0.95));
                 gVentas.addColorStop(1, alpha(primary, 0.35));
-                const gCompras = ctx.createLinearGradient(0, 0, 0, 210);
-                gCompras.addColorStop(0, alpha(chart1, 0.95));
-                gCompras.addColorStop(1, alpha(chart1, 0.35));
+                const gGanancia = ctx.createLinearGradient(0, 0, 0, 210);
+                gGanancia.addColorStop(0, alpha(chart1, 0.95));
+                gGanancia.addColorStop(1, alpha(chart1, 0.35));
 
                 charts.mensual = new Chart(ctx, {
                     type: 'bar',
@@ -381,7 +397,7 @@
                         labels: data.mesesLabels || [],
                         datasets: [
                             { label: 'Ventas', data: data.ventasPorMes || [], backgroundColor: gVentas, borderRadius: 5, borderSkipped: false, maxBarThickness: 24 },
-                            { label: 'Compras', data: data.comprasPorMes || [], backgroundColor: gCompras, borderRadius: 5, borderSkipped: false, maxBarThickness: 24 }
+                            { label: 'Ganancia estimada', data: data.gananciasPorMes || [], backgroundColor: gGanancia, borderRadius: 5, borderSkipped: false, maxBarThickness: 24 }
                         ]
                     },
                     options: Object.assign({}, commonOptions, {
@@ -407,51 +423,70 @@
             if (!contenedor) return;
 
             const labels = data.topProductosLabels || [];
-            const valores = data.topProductosCantidades || [];
+            const cantidades = data.topProductosCantidades || [];
+            const montos = data.topProductosMontos || [];
             if (!labels.length) {
                 contenedor.innerHTML = '<div class="empty-state">Sin ventas este mes</div>';
                 return;
             }
 
-            const max = Math.max(...valores.map(Number), 1);
+            const max = Math.max(...montos.map(Number), 1);
             contenedor.innerHTML = labels.map((label, i) => {
-                const valor = Number(valores[i] || 0);
-                const ancho = Math.max(4, Math.round((valor / max) * 100));
+                const monto = Number(montos[i] || 0);
+                const cantidad = Number(cantidades[i] || 0);
+                const ancho = Math.max(4, Math.round((monto / max) * 100));
                 return `<div class="rank-item">
                     <div class="rank-head">
-                        <span class="rank-name" title="${esc(label)}">${esc(label)}</span>
-                        <span class="rank-value">${valor} u.</span>
+                        <span class="rank-name" title="${esc(label)}">
+                            <span class="rank-name-text">${esc(label)}</span>
+                            <span class="rank-units">${cantidad} u.</span>
+                        </span>
+                        <span class="rank-value">${fmt(monto)}</span>
                     </div>
                     <div class="rank-track"><div class="rank-fill" style="width:${ancho}%"></div></div>
                 </div>`;
             }).join('');
         }
 
-        function renderBajoStock(data) {
-            const tbody = document.getElementById('tbodyBajoStock');
+        function renderReposicion(data) {
+            const tbody = document.getElementById('tbodyReposicion');
             if (!tbody) return;
-            const productos = (data.productosBajoStockList || []).slice(0, 6);
+            const productos = (data.reposicionSugerida || []).slice(0, 6);
             if (!productos.length) {
-                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Sin alertas</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Sin necesidades de reposición</td></tr>';
                 return;
             }
-            tbody.innerHTML = productos.map(p => `<tr>
-                <td><strong>${esc(p.nombre)}</strong><div class="product-sku">${esc(p.sku)}</div></td>
-                <td><strong style="color:${danger};">${esc(p.stock)}</strong></td>
-                <td>${esc(p.stockMinimo != null ? p.stockMinimo : 5)}</td>
-                <td style="text-align:right;">
-                    <button class="row-action-btn" title="Ajustar stock"
-                            data-id="${p.id}" data-nombre="${esc(p.nombre)}" data-stock="${p.stock}"
-                            onclick="abrirModalAjuste(this)">
-                        <i class="fas fa-sliders"></i>
-                    </button>
-                </td>
-            </tr>`).join('');
+            tbody.innerHTML = productos.map(p => {
+                const stock = Number(p.stock || 0);
+                const minimo = p.stockMinimo != null ? p.stockMinimo : 5;
+                const promedio = Number(p.promedioDiario || 0);
+                const dias = p.diasCobertura != null ? Number(p.diasCobertura) : null;
+                const promedioTexto = promedio > 0
+                    ? promedio.toLocaleString('es-PY', { maximumFractionDigits: 2 }) + '/día'
+                    : 'Sin ventas';
+                const diasTexto = dias != null
+                    ? dias.toLocaleString('es-PY', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+                    : '—';
+                return `<tr>
+                    <td><strong>${esc(p.nombre)}</strong><div class="product-sku">${esc(p.sku || '')}</div></td>
+                    <td><strong style="color:${stock <= minimo ? danger : 'inherit'};">${stock}</strong><div class="product-sku">mín. ${minimo}</div></td>
+                    <td><strong>${diasTexto}</strong><div class="product-sku">${promedioTexto}</div></td>
+                    <td style="text-align:right;">
+                        <button class="row-action-btn" title="Ajustar stock"
+                                data-id="${p.productoId}" data-nombre="${esc(p.nombre)}" data-stock="${stock}"
+                                onclick="abrirModalAjuste(this)">
+                            <i class="fas fa-sliders"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
         }
 
-        fetch('/api/dashboard')
-            .then(res => res.json())
-            .then(data => {
+        function cargarDashboard() {
+            resolverColores();
+            fetch('/api/dashboard')
+                .then(res => res.json())
+                .then(data => {
                 const montos = data.montosVentas || [];
                 const total = montos.reduce((acc, v) => acc + Number(v || 0), 0);
                 const mitad = Math.floor(montos.length / 2);
@@ -459,19 +494,47 @@
                 const ultimos = montos.slice(mitad).reduce((acc, v) => acc + Number(v || 0), 0);
                 const variacion = previos > 0 ? ((ultimos - previos) / previos) * 100 : 0;
 
+                const ventasMes = Number(data.totalVentasMes || 0);
+                const ventasAnterior = Number(data.totalVentasMesAnterior || 0);
+                const gananciaMes = Number(data.gananciaEstimadaMes || 0);
+                const margen = ventasMes > 0 ? (gananciaMes / ventasMes) * 100 : 0;
+
                 setText('kpiVentasMes', fmt(data.totalVentasMes));
-                setText('kpiVentasHoy', fmt(data.totalVentasHoy));
-                setText('kpiTicket', fmt(data.ticketPromedio));
-                setText('kpiFacturasMes', data.facturasMesCount || 0);
-                setText('kpiComprasMes', fmt(data.totalComprasMes));
+                setText('kpiVentasHoySub', fmt(data.totalVentasHoy));
                 setText('kpiGanancia', fmt(data.gananciaEstimadaMes));
-                setText('kpiInventario', fmt(data.valorInventario));
+                setText('margenMes', ventasMes > 0 ? `${margen.toFixed(1)}%` : '—');
+                setText('kpiTicket', fmt(data.ticketPromedio));
+                setText('kpiFacturasMesSub', data.facturasMesCount || 0);
                 setText('kpiBajoStock', data.productosBajoStockCount || 0);
+                setText('statComprasMes', fmt(data.totalComprasMes));
+                setText('statInventario', fmt(data.valorInventario));
                 setText('statProductos', data.totalProductosCount || 0);
                 setText('statClientes', data.totalClientesCount || 0);
                 setText('statProveedores', data.totalProveedoresCount || 0);
-                setText('statFacturas', data.facturasEmitidasCount || 0);
                 setText('totalPeriodo', fmt(total));
+
+                const variacionMesEl = document.getElementById('variacionMes');
+                if (variacionMesEl) {
+                    if (ventasAnterior > 0) {
+                        const variacionMes = ((ventasMes - ventasAnterior) / ventasAnterior) * 100;
+                        const signo = variacionMes >= 0 ? '+' : '';
+                        variacionMesEl.textContent = `${signo}${variacionMes.toFixed(0)}% vs mes ant.`;
+                        variacionMesEl.className = 'kpi-badge ' + (variacionMes >= 0 ? 'kpi-badge-success' : 'kpi-badge-warning');
+                        variacionMesEl.title = `Mes anterior: ${fmt(ventasAnterior)}`;
+                    } else {
+                        variacionMesEl.textContent = 'Mes';
+                        variacionMesEl.className = 'kpi-badge kpi-badge-primary';
+                    }
+                }
+
+                const mejorDia = data.mejorDiaSemana || '';
+                const mejorFranja = data.mejorFranjaHoraria || '';
+                const insights = document.getElementById('dashboardInsights');
+                if (insights) {
+                    insights.style.display = (mejorDia || mejorFranja) ? '' : 'none';
+                }
+                setText('mejorDiaSemana', mejorDia || '—');
+                setText('mejorFranjaHoraria', mejorFranja || '—');
 
                 const variacionEl = document.getElementById('variacionPeriodo');
                 if (variacionEl) {
@@ -480,11 +543,29 @@
                     variacionEl.className = 'kpi-badge ' + (variacion >= 0 ? 'kpi-badge-success' : 'kpi-badge-warning');
                 }
 
-                renderCharts(data);
-                renderTopProductos(data);
-                renderBajoStock(data);
-            })
-            .catch(err => console.error('Error al cargar datos del dashboard:', err));
+                    renderCharts(data);
+                    renderTopProductos(data);
+                    renderReposicion(data);
+                })
+                .catch(err => console.error('Error al cargar datos del dashboard:', err));
+        }
+
+        let timerColores = null;
+        if (window.__dashboardActualizarColores) {
+            document.removeEventListener('mimbre:colores-cambiados', window.__dashboardActualizarColores);
+        }
+        window.__dashboardActualizarColores = function () {
+            if (document.readyState !== 'complete' || !document.getElementById('chartVentasDia')) return;
+            window.clearTimeout(timerColores);
+            timerColores = window.setTimeout(() => cargarDashboard(), 50);
+        };
+        document.addEventListener('mimbre:colores-cambiados', window.__dashboardActualizarColores);
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', cargarDashboard, { once: true });
+        } else {
+            cargarDashboard();
+        }
     })();
 </script>
 {% endblock %}

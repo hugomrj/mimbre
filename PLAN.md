@@ -441,6 +441,10 @@ una solución que cambie el alcance.
 
 **Estado:** planificada. No iniciar sin pedido explícito.
 
+> **Nota 2026-12-14:** el POS por código de barras y los pagos de venta
+> (medios mixtos y vuelto) se adelantaron a v1. `forma_pago` y `venta_pago` ya
+> existen; Caja y Cobranzas siguen siendo parte de v2.
+
 ### Prioridad alta
 
 1. **Caja (M4):** apertura, cierre, movimientos y arqueo.

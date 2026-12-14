@@ -42,6 +42,17 @@ public class ProductoService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Incluye productos inactivos. Se usa para lookups historicos de reportes:
+     * una venta vieja no debe perder el costo ni la categoria porque el
+     * producto se haya desactivado despues.
+     */
+    public List<ProductoDto> findAllIncluyendoInactivos() {
+        return StreamSupport.stream(productoRepository.findAll().spliterator(), false)
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+    }
+
     public Page<ProductoDto> findPage(int page, int size) {
         return findPage(page, size, null);
     }
@@ -66,6 +77,13 @@ public class ProductoService {
 
     public Optional<ProductoDto> findById(Long id) {
         return productoRepository.findById(id).map(this::mapToDto);
+    }
+
+    public Optional<ProductoDto> buscarPorCodigoBarras(String codigo) {
+        if (codigo == null || codigo.trim().isEmpty()) {
+            return Optional.empty();
+        }
+        return productoRepository.buscarActivoPorCodigoBarras(codigo.trim()).map(this::mapToDto);
     }
 
     public List<MovimientoStockDto> findMovimientos(Long productoId) {
@@ -150,6 +168,7 @@ public class ProductoService {
         dto.setId(producto.getId());
         dto.setNombre(producto.getNombre());
         dto.setSku(producto.getSku());
+        dto.setCodigoBarras(producto.getCodigoBarras());
         dto.setPrecioVenta(producto.getPrecioVenta());
         dto.setPrecioCompra(producto.getPrecioCompra());
         dto.setStock(producto.getStock());
@@ -165,6 +184,7 @@ public class ProductoService {
         producto.setId(formDto.getId());
         producto.setNombre(formDto.getNombre());
         producto.setSku(formDto.getSku());
+        producto.setCodigoBarras(normalizar(formDto.getCodigoBarras()));
         producto.setPrecioVenta(formDto.getPrecioVenta());
         producto.setPrecioCompra(formDto.getPrecioCompra() != null ? formDto.getPrecioCompra() : BigDecimal.ZERO);
         producto.setStock(formDto.getStock());
@@ -193,5 +213,9 @@ public class ProductoService {
             throw new BusinessException("La categoría '" + categoria.getNombre() + "' está inactiva.");
         }
         return categoria;
+    }
+
+    private String normalizar(String valor) {
+        return valor == null || valor.trim().isEmpty() ? null : valor.trim();
     }
 }

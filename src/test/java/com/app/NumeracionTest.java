@@ -4,6 +4,8 @@ import com.app.compra.dto.CompraDetalleDto;
 import com.app.compra.dto.CompraDto;
 import com.app.compra.repository.CompraRepository;
 import com.app.compra.service.CompraService;
+import com.app.forma_pago.dto.FormaPagoDto;
+import com.app.forma_pago.service.FormaPagoService;
 import com.app.producto.dto.ProductoDto;
 import com.app.producto.dto.ProductoFormDto;
 import com.app.producto.service.ProductoService;
@@ -11,6 +13,7 @@ import com.app.producto_categoria.model.ProductoCategoria;
 import com.app.producto_categoria.repository.ProductoCategoriaRepository;
 import com.app.venta.dto.VentaDetalleDto;
 import com.app.venta.dto.VentaDto;
+import com.app.venta.dto.VentaPagoDto;
 import com.app.venta.repository.VentaRepository;
 import com.app.venta.service.VentaService;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
@@ -44,6 +47,9 @@ class NumeracionTest {
 
     @Inject
     ProductoCategoriaRepository productoCategoriaRepository;
+
+    @Inject
+    FormaPagoService formaPagoService;
 
     @Test
     void laSecuenciaNoReutilizaNumerosAlBorrar() {
@@ -94,7 +100,20 @@ class NumeracionTest {
         detalle.setProductoId(productoId);
         detalle.setCantidad(1);
         venta.setDetalles(List.of(detalle));
+        venta.setPagos(List.of(pagoEfectivo(new BigDecimal("100"))));
         return venta;
+    }
+
+    private VentaPagoDto pagoEfectivo(BigDecimal monto) {
+        FormaPagoDto efectivo = formaPagoService.findAllActivas().stream()
+                .filter(FormaPagoDto::isEsEfectivo)
+                .findFirst()
+                .orElseThrow();
+        VentaPagoDto pago = new VentaPagoDto();
+        pago.setFormaPagoId(efectivo.getId());
+        pago.setMonto(monto);
+        pago.setMontoRecibido(monto);
+        return pago;
     }
 
     private CompraDto compra(Long productoId) {
