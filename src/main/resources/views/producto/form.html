@@ -36,14 +36,20 @@
 
         <div class="form-group col-3">
             <label class="form-label" for="prodPrecioVenta">Precio de venta</label>
-            <input type="text" id="prodPrecioVenta" inputmode="numeric" name="precioVenta"
-                   value="{{ producto.precioVentaMiles }}" required class="form-control money-input">
+            <input type="hidden" id="prodPrecioVentaRaw" name="precioVenta"
+                   value="{{ producto.precioVenta | default(0) }}">
+            <input type="text" id="prodPrecioVenta" inputmode="numeric"
+                   value="{{ producto.precioVentaMiles }}" required class="form-control money-input"
+                   data-raw-target="prodPrecioVentaRaw">
         </div>
 
         <div class="form-group col-3">
             <label class="form-label" for="prodPrecioCompra">Precio de compra</label>
-            <input type="text" id="prodPrecioCompra" inputmode="numeric" name="precioCompra"
-                   value="{% if producto.id %}{{ producto.precioCompraMiles }}{% else %}0{% endif %}" required class="form-control money-input">
+            <input type="hidden" id="prodPrecioCompraRaw" name="precioCompra"
+                   value="{{ producto.precioCompra | default(0) }}">
+            <input type="text" id="prodPrecioCompra" inputmode="numeric"
+                   value="{% if producto.id %}{{ producto.precioCompraMiles }}{% else %}0{% endif %}" required class="form-control money-input"
+                   data-raw-target="prodPrecioCompraRaw">
         </div>
 
         <div class="form-group col-4">

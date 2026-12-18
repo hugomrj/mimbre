@@ -69,13 +69,13 @@ comprobantes y dashboard.
 - POS v1: carga por código de barras, carga manual, cliente con alta rápida, formas de pago mixtas y vuelto; pagos también en Ventas.
 
 ### Tests
-- **30 tests**, última corrida completa: 30/30 (incluye reportes, validaciones, pagos/código de barras, dashboard, alertas, backup y restauración).
-  - humo de contexto, baseline Flyway, migración legacy, integridad, seed, kardex, numeración, proveedor, reportes, validaciones, pagos/código de barras, dashboard, alertas, backup y restauración.
+- **31 tests**, última corrida completa: 31/31 (incluye reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración).
+  - humo de contexto, baseline Flyway, migración legacy, integridad, seed, kardex, numeración, proveedor, reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración.
 - Dashboard rediseñado: 4 tarjetas KPI, alertas de costos y stock dormido, reposición con días de cobertura, mejor día/franja, ventas por categoría, medios de pago, ventas/ganancia y paleta monocroma `--chart-1..5` del tema.
 - Reportes accesibles desde un submenú del menú lateral; se eliminó el hub de tarjetas.
 - Centro de alertas en `/ui/alertas` con detalle de productos sin costo y stock dormido; campana en la barra superior y paleta en el pie del menú lateral.
 - Seis paletas (Cyan, Emerald, Orange, Bordó, Violet, Grafito) con primary adaptado por tema para mantener contraste.
-- Después de esa corrida hubo cambios de dashboard/UI; **volver a correr tests al retomar**.
+- Asistente en `/ui/asistente` como nueva página de inicio, con preguntas sugeridas, autocompletado y respuestas con gráfico; el dashboard está en **Panel**.
 
 ---
 

@@ -50,7 +50,8 @@ com.app
 ├── Application.java          # main: arranque, puerto, bandeja, navegador
 ├── DatabaseInitializer.java  # crea ./data, esquema extra, seed inicial
 ├── DemoDataSeeder.java       # datos demo (solo primera ejecución)
-├── HomeController.java       # "/" → dashboard
+├── HomeController.java       # "/" → redirige al asistente
+├── asistente/{controller,dto,service}
 ├── <feature>/
 │   ├── controller/           # *Controller (API REST) y *UiController (vistas)
 │   ├── service/              # lógica de negocio y transacciones
@@ -181,6 +182,17 @@ Notas de diseño:
    revierte la transacción.
 5. Los proveedores se desactivan (soft delete); su historial se conserva.
 
+### Asistente (`/ui/asistente`, `GET /api/asistente/consultar?q=`)
+
+- Página de inicio con título, input de pregunta, autocompletado y preguntas
+  sugeridas; el dashboard queda accesible desde el menú **Panel**.
+- Motor local por reglas (sin IA externa) que reconoce ventas por período, ticket
+  promedio, ganancia estimada, productos más vendidos, medios de pago, bajo stock
+  y productos sin movimiento. Ante una pregunta no reconocida responde con una
+  sugerencia en lugar de inventar datos.
+- Las respuestas pueden incluir monto, texto, detalle, lista de ítems, gráfico y
+  enlace al reporte correspondiente.
+
 ### Dashboard (`GET /api/dashboard`)
 
 - KPIs: ventas del mes, ventas de hoy, ticket promedio, facturas del mes,
@@ -274,7 +286,9 @@ Mapeo: `ResourceNotFoundException` → 404; `StockInsuficienteException`,
 
 ### UI (HTMX/Pebble)
 
-- `/` y `/ui/dashboard` → dashboard
+- `/` → redirige a `/ui/asistente` (página de inicio)
+- `/ui/asistente` → asistente de consultas del negocio
+- `/ui/dashboard` → panel (dashboard)
 - `/ui/productos/list|form|buscar-producto|movimientos?id=|save|delete/{id}`
 - `/ui/categorias/list|form|save|delete/{id}`
 - `/ui/proveedores/list|form|buscar-proveedor|save|delete/{id}`
@@ -385,9 +399,9 @@ python build.py         # package + jpackage → release/Mimbre (JRE incluido)
   autenticación, sesiones ni roles: la app se abre directo en la PC del negocio
   y, si existe, el usuario es predeterminado y transparente. Los endpoints de
   desarrollo están expuestos.
-- **Tests** (30): humo, baseline, migración, integridad, seed, kardex,
+- **Tests** (31): humo, baseline, migración, integridad, seed, kardex,
   numeración, proveedor, reportes (anulados/inactivos), validaciones de
-  venta/compra, pagos/código de barras, dashboard, alertas y
+  venta/compra, pagos/código de barras, dashboard, alertas, asistente y
   backup/restauración. Todavía no hay tests de caja, cobranzas ni UI.
 - **Soft delete sin interfaz de administración**: los listados solo muestran
   activos; no hay pantalla para ver o reactivar inactivos.

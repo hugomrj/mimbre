@@ -23,14 +23,15 @@
     <script src="/js/venta.js"></script>
     <script src="/js/compra.js"></script>
     <script src="/js/pos.js"></script>
+    <script src="/js/asistente.js?v=20261217"></script>
 
     <script src="/vendor/vanilla-select/vanilla-select.js"></script>
 
     <!-- ✅ 3. Core: Lógica global (Tema, Paleta, Navegación) -->
-    <script src="/js/main.js?v=20261126"></script>
+    <script src="/js/main.js?v=20261217"></script>
 
     <!-- ✅ 4. Bootstrap: Arranque de la app (SIEMPRE AL FINAL) -->
-    <script src="/js/app.js"></script>
+    <script src="/js/app.js?v=20261217"></script>
 </head>
 
 <body data-theme="dark" data-palette="cyan">
@@ -45,11 +46,19 @@
 
         <nav class="sidebar-nav">
             <!-- Inicio -->
-            <a href="/ui/dashboard" class="nav-item"
-               hx-get="/ui/dashboard" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+            <a href="/ui/asistente" class="nav-item"
+               hx-get="/ui/asistente" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
                onclick="navTo(this, event)">
                 <i class="fas fa-th-large nav-icon"></i>
                 <span class="nav-label">Inicio</span>
+            </a>
+
+            <!-- Panel -->
+            <a href="/ui/dashboard" class="nav-item"
+               hx-get="/ui/dashboard" hx-target="#id-main" hx-select="#id-main" hx-push-url="true"
+               onclick="navTo(this, event)">
+                <i class="fas fa-chart-pie nav-icon"></i>
+                <span class="nav-label">Panel</span>
             </a>
 
             <!-- Inventario -->

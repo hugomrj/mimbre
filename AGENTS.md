@@ -52,7 +52,7 @@ o las reglas de negocio, actualizá `CONTEXT.md` en el mismo commit.
 ```bash
 ./mvnw mn:run                 # desarrollo (http://localhost:8000)
 ./mvnw compile                # compilar
-./mvnw test                   # tests JUnit 5 (30 tests)
+./mvnw test                   # tests JUnit 5 (31 tests)
 ./mvnw clean package          # JAR sombreado en target/mimbre-0.1.jar
 python build.py               # package + jpackage → release/Mimbre
 ./mvnw validate               # enforcer
@@ -82,7 +82,8 @@ src/main/java/com/app/
 ├── DatabaseInitializer.java      # base plantilla, seed 1 vez, backup
 ├── BackupService.java            # backup online H2 (BACKUP TO) en ~/.mimbre/backups
 ├── DemoDataSeeder.java           # 10 categorías, 10 proveedores, 15 clientes, 49 productos
-├── HomeController.java           # GET / → dashboard
+├── HomeController.java           # GET / → redirige al asistente
+├── asistente/{controller,dto,service}
 ├── cliente/{controller,dto,model,repository,service}
 ├── compra/{controller,dto,model,repository,service}
 ├── dashboard/{controller,dto}
@@ -213,9 +214,9 @@ Para agregar o modificar un feature, seguí este orden:
   que mantiene el proceso vivo.
 - **Base en `~/.mimbre/data`**: sobrevive a `mvn clean`; no la borres a mano.
   `LegacyDataMigrator` copia una sola vez desde `./data` o `target/data`.
-- **Tests**: hay 30 (humo, baseline, migración, integridad, seed, kardex, numeración,
+- **Tests**: hay 31 (humo, baseline, migración, integridad, seed, kardex, numeración,
   proveedor, reportes, validaciones de venta/compra, pagos/código de barras,
-  dashboard, alertas, backup y restauración). Si
+  dashboard, alertas, asistente, backup y restauración). Si
   agregás lógica, sumá tests en `src/test/java` con JUnit 5 + Micronaut Test.
 
 ## 9. Verificación antes de terminar

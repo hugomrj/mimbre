@@ -5,8 +5,8 @@
 > bloquea. Contexto del sistema: `CONTEXT.md`. Reglas de trabajo: `AGENTS.md`.
 > Plan por hitos y revisiones: `PLAN.md`. Traspaso de sesión: `PROCESS.md`.
 
-**Última actualización:** 2026-12-14 · **Versión:** 1.0 · **Rama:** `main` · **Commit v1:** `e27bee7`
-**Tests:** 30 · **Cobertura:** sin medir
+**Última actualización:** 2026-12-17 · **Versión:** 1.0 · **Rama:** `main` · **Commit v1:** `e27bee7`
+**Tests:** 31 · **Cobertura:** sin medir
 
 ---
 
@@ -20,9 +20,9 @@
 |---|---|
 | **¿Qué es el proyecto?** | **Mimbre**: gestión comercial de escritorio para un pequeño negocio paraguayo (productos, categorías, clientes, proveedores, ventas, compras, stock y dashboard). Java 21 + Micronaut 4.8 + H2 + Pebble/HTMX, offline en `http://localhost:8000`. |
 | **¿En qué fase está?** | **v1.0 cerrada como base operativa interna.** M0–M3 aprobados, más dashboard, reportes, backups y configuración. Caja, cobranzas, gastos y devoluciones quedan para **v2**. |
-| **¿Qué está terminado y usable?** | CRUD de productos, categorías, clientes y proveedores; precios de venta y compra; ventas y compras; kardex; anulaciones; pagos mixtos y vuelto en Ventas; **POS por código de barras**; dashboard con 4 KPIs y gráficos monocromos; reportes con CSV; búsqueda global; ajuste de stock con motivo; configuración, backups, restauración y borrado seguro; build multiplataforma. |
-| **¿Qué estoy haciendo ahora?** | **Dashboard rediseñado:** 4 tarjetas KPI, reposición sugerida con días de cobertura, mejor día/franja de venta, ventas por categoría, medios de pago, ventas/ganancia, top productos y paleta monocroma tomada de `--chart-1..5`. El **centro de alertas** está en `/ui/alertas`, accesible desde la campana de la barra superior. |
-| **¿Cuál es la próxima acción concreta?** | Revisar el dashboard y avanzar con el cierre de v1 (versión/build/docs, anulación de ventas pagadas y backup). Después, iniciar **v2 por M4 — Caja**. |
+| **¿Qué está terminado y usable?** | CRUD de productos, categorías, clientes y proveedores; precios de venta y compra; ventas y compras; kardex; anulaciones; pagos mixtos y vuelto en Ventas; **POS por código de barras**; asistente de consultas como página de inicio; dashboard con 4 KPIs y gráficos monocromos; reportes con CSV; búsqueda global; ajuste de stock con motivo; configuración, backups, restauración y borrado seguro; build multiplataforma. |
+| **¿Qué estoy haciendo ahora?** | **Asistente como página de inicio:** input con autocompletado y preguntas sugeridas sobre ventas, ganancia, productos, medios de pago, stock y reposición; el dashboard quedó en el menú **Panel**. El **centro de alertas** está en `/ui/alertas`, accesible desde la campana de la barra superior. |
+| **¿Cuál es la próxima acción concreta?** | Revisar el asistente y el dashboard, y avanzar con el cierre de v1 (versión/build/docs, anulación de ventas pagadas y backup). Después, iniciar **v2 por M4 — Caja**. |
 | **¿Qué me bloquea?** | Nada. |
 | **¿Qué decisión está pendiente?** | Orden fino de v2. Recomendación registrada: Caja → formas de pago → Cobranzas → Gastos. |
 | **¿Qué NO asumir?** | Que hay caja, cobranzas, gastos o devoluciones: **no las hay en v1**. Kardex, secuencias, reportes, backups, pagos de venta y POS sí. El login no existe por diseño. |
@@ -75,7 +75,7 @@
 | Java / Micronaut | 21 / 4.8.0 |
 | Base de datos | H2 en `~/.mimbre/data/database.mv.db` (backups en `~/.mimbre/backups`) |
 | Puerto | 8000 |
-| Tests | 30 (humo, baseline, migración, integridad, seed, kardex, numeración, proveedor, reportes, validaciones, pagos/código de barras, dashboard, alertas, backup y restauración) |
+| Tests | 31 (humo, baseline, migración, integridad, seed, kardex, numeración, proveedor, reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración) |
 | Distribución | `jpackage` app-image (Win/Linux/macOS) vía `build.py` + CI |
 | Último commit | `d2ba73d` + correcciones de v1 sin commitear |
 
@@ -158,6 +158,8 @@
 
 ### Base de datos y calidad
 
+- [x] **Fix guardado de precios de producto** (2026-12-17): los precios visibles se siguen formateando con separador de miles, pero el formulario envía el valor crudo mediante inputs ocultos; se actualizó `main.js` con cache-busting. Así un precio como `450.000` se guarda como `450000` y no como `450`.
+- [x] **Asistente como página de inicio** (2026-12-17): nueva página `/ui/asistente` con título, input, autocompletado, preguntas sugeridas y respuestas con texto, lista, gráfico y enlace; parser local para ventas, ganancia estimada, productos más vendidos, medios de pago, ticket, bajo stock y stock dormido. API `/api/asistente/consultar`. El dashboard pasó a llamarse Panel. Test `AsistenteTest`.
 - [x] **Dashboard paso 1** (2026-12-14): de 8 tarjetas KPI a 4 tarjetas (ventas del mes con hoy y variación, ganancia estimada con margen y aviso de productos sin costo, ticket promedio con facturas, bajo stock); compras/inventario/catálogo en franja secundaria; colores de gráficos tomados de `--chart-1..5` del tema, categorías agrupadas en top 4 + Otros y refresco al cambiar tema/paleta. Test `DashboardTest`.
 - [x] **Dashboard paso 2** (2026-12-14): ventas por categoría en barras monocromas, gráfico de medios de pago, ventas y ganancia estimada de 6 meses y top productos con importe/unidades. El aviso de productos sin costo pasó a una sección de alertas. Test `DashboardTest`.
 - [x] **Dashboard paso 3** (2026-12-14): reposición sugerida con promedio diario y días de cobertura, alerta de stock dormido con valor inmovilizado y nombres, e insights de mejor día y mejor franja horaria. Test `DashboardTest`.
@@ -247,6 +249,8 @@
 
 | Fecha | Qué | Referencia |
 |---|---|---|
+| 2026-12-17 | Asistente como página de inicio con preguntas sugeridas, autocompletado y respuestas con gráfico; dashboard renombrado Panel | 31 tests en verde |
+| 2026-12-17 | Fix guardado de precios de producto: el formulario envía el valor crudo además del texto formateado | 30 tests en verde |
 | 2026-12-14 | Se agregó la paleta Grafito y el color principal de todas las paletas ahora se adapta suavemente al tema oscuro/claro | 30 tests en verde |
 | 2026-12-14 | Centro de alertas en página propia, campana en la barra superior y paleta movida al pie del menú lateral | 30 tests en verde |
 | 2026-12-14 | “Ingresos por día” y “Ventas y ganancia estimada” pasaron a una fila 50/50 en el dashboard | 29 tests en verde |

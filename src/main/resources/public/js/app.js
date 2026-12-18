@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (typeof PagoPanel !== 'undefined') PagoPanel.initAll();
     if (typeof PosManager !== 'undefined') PosManager.init();
+    if (typeof Asistente !== 'undefined') Asistente.init();
 
     console.log('✅ Mimbre inicializado');
 });
@@ -35,6 +36,7 @@ function setupHtmxListeners() {
     document.body.addEventListener('htmx:afterSettle', function(evt) {
         if (typeof PagoPanel !== 'undefined') PagoPanel.initAll();
         if (typeof PosManager !== 'undefined') PosManager.init();
+        if (typeof Asistente !== 'undefined') Asistente.init();
         if (evt.target.querySelector('#formVenta') && typeof VentaManager !== 'undefined') VentaManager.reset();
         if (evt.target.querySelector('#formCompra') && typeof CompraManager !== 'undefined') CompraManager.reset();
         syncActiveMenuWithUrl();

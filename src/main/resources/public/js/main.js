@@ -249,14 +249,27 @@ function formatearCampoMiles(valor) {
 
 document.addEventListener('input', function(e) {
     if (e.target.classList && e.target.classList.contains('money-input')) {
+        const digitos = String(e.target.value).replace(/\D/g, '');
         e.target.value = formatearCampoMiles(e.target.value);
+        const rawTarget = e.target.dataset.rawTarget
+            ? document.getElementById(e.target.dataset.rawTarget)
+            : null;
+        if (rawTarget) rawTarget.value = digitos;
     }
 });
 
 document.addEventListener('submit', function(e) {
     if (e.target && e.target.id === 'formProducto') {
         e.target.querySelectorAll('.money-input').forEach(input => {
-            input.value = input.value.replace(/\D/g, '');
+            const digitos = input.value.replace(/\D/g, '');
+            const rawTarget = input.dataset.rawTarget
+                ? document.getElementById(input.dataset.rawTarget)
+                : null;
+            if (rawTarget) {
+                rawTarget.value = digitos;
+            } else {
+                input.value = digitos;
+            }
         });
     }
 }, true);

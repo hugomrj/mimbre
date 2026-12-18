@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+
+{% block navbar_title %}Inicio{% endblock %}
+
+{% block content %}
+<div class="page-view page-view--wide asistente-page" id="asistentePage">
+    <div data-page-title="Inicio" style="display: none;"></div>
+
+    <section class="asistente-hero">
+        <div class="asistente-kicker"><i class="fas fa-wand-magic-sparkles"></i> Asistente Mimbre</div>
+        <h1 class="asistente-title">¿Qué querés saber de tu negocio?</h1>
+        <p class="asistente-subtitle">Preguntá por ventas, productos, stock o medios de pago.</p>
+    </section>
+
+    <div class="asistente-ask">
+        <form id="asistenteForm" class="asistente-form" autocomplete="off">
+            <i class="fas fa-comment-dots asistente-form-icon"></i>
+            <input type="text" id="asistenteInput" class="asistente-input"
+                   placeholder="Ej.: ¿Cuánto vendí hoy?" aria-label="Pregunta"
+                   autocomplete="off" spellcheck="false">
+            <button type="submit" class="asistente-send" id="asistenteEnviar" title="Preguntar">
+                <i class="fas fa-arrow-up"></i>
+            </button>
+        </form>
+        <div class="asistente-autocomplete" id="asistenteAutocomplete" hidden></div>
+    </div>
+
+    <div class="asistente-loading" id="asistenteLoading" hidden>
+        <i class="fas fa-circle-notch fa-spin"></i> Consultando...
+    </div>
+
+    <section class="asistente-respuesta" id="asistenteRespuesta" hidden>
+        <div class="asistente-respuesta-card">
+            <div class="asistente-respuesta-head">
+                <div class="asistente-respuesta-title">
+                    <i class="fas fa-chart-line" id="asistenteRespuestaIcono"></i>
+                    <span id="asistenteRespuestaTitulo"></span>
+                </div>
+                <button type="button" class="asistente-clear" id="asistenteLimpiar" title="Limpiar respuesta">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+            <div class="asistente-respuesta-monto" id="asistenteRespuestaMonto"></div>
+            <p class="asistente-respuesta-texto" id="asistenteRespuestaTexto"></p>
+            <p class="asistente-respuesta-detalle" id="asistenteRespuestaDetalle"></p>
+            <div class="asistente-chart-wrap" id="asistenteChartWrap" hidden>
+                <canvas id="asistenteChart"></canvas>
+            </div>
+            <ul class="asistente-items" id="asistenteItems" hidden></ul>
+            <a class="asistente-enlace" id="asistenteEnlace" hidden href="#">
+                <span id="asistenteEnlaceTexto"></span> <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+    </section>
+
+    <section class="asistente-sugerencias-wrap">
+        <h2 class="asistente-sugerencias-title">Preguntas sugeridas</h2>
+        <div class="asistente-sugerencias" id="asistenteSugerencias">
+            {% for pregunta in sugerencias %}
+            <button type="button" class="asistente-sugerencia" data-pregunta="{{ pregunta }}">
+                <span class="asistente-sugerencia-icon"><i class="fas fa-arrow-up-right"></i></span>
+                <span>{{ pregunta }}</span>
+            </button>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}
