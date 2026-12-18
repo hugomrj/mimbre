@@ -262,12 +262,14 @@ select.form-control option {
 .modal-container--cliente .modal-header,
 .modal-container--cliente .modal-footer { border: none; }
 .modal-overlay.active .modal-container { transform: scale(1); }
-.modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border-line); display: flex; justify-content: space-between; align-items: center; }
+.modal-header { padding: 20px 24px;
+display: flex; justify-content: space-between; align-items: center; }
 .modal-title { font-size: 1.1rem; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
 .modal-close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; transition: color 0.2s; }
 .modal-close-btn:hover { color: var(--text-main); }
 .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border-line); display: flex; justify-content: flex-end; gap: 12px; }
+.modal-footer { padding: 16px 24px;
+display: flex; justify-content: flex-end; gap: 12px; }
 .modal-footer--izquierda { justify-content: flex-start; }
 
 

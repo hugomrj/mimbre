@@ -19,15 +19,18 @@ body {
     --primary-base: #0891B2;
     --primary: color-mix(in srgb, var(--primary-base) 85%, #FFFFFF);
 
-    /* ✅ FONDO MÁS ACLARADO: Gris Carbón en vez de Negro Puro */
-    --bg-app: #18181B;              /* Un gris oscuro pero amigable */
+
+    --bg-app: #1F1F23;          /* Zinc ~850, un paso más claro */
     --bg-surface: transparent;
-    --bg-surface-hover: #27272A;
+    --bg-surface-hover: #2E2E33; /* más separado del fondo */
+
+
+
 
     /* ✅ Borde un poquito más visible para el modo oscuro */
-    --border-line: color-mix(in srgb, var(--primary) 35%, rgba(255, 255, 255, 0.12));
+    --border-line: color-mix(in srgb, var(--primary-base) 18%, rgba(255, 255, 255, 0.08));
     --border-focus: var(--primary);
-
+    --border-strong: color-mix(in srgb, var(--primary-base) 30%, rgba(255, 255, 255, 0.14));
     --text-primary: color-mix(in srgb, var(--primary) 70%, #FFFFFF);
 
     /* Gráficos */
@@ -50,11 +53,21 @@ body {
 body[data-theme="light"] {
     color-scheme: light;
     --primary: color-mix(in srgb, var(--primary-base) 85%, #000000);
+
     --bg-app: #F4F4F5;
     --bg-surface: transparent;
     --bg-surface-hover: #E4E4E7;
-    --border-line: color-mix(in srgb, var(--primary) 25%, rgba(0, 0, 0, 0.1));
+
+--bg-app: #EFEFF1;          /* entre Zinc 100 y 200 */
+--bg-surface: transparent;
+--bg-surface-hover: #E2E2E6; /* más separado del fondo */
+
+
+
+    --border-line: color-mix(in srgb, var(--primary-base) 22%, rgba(0, 0, 0, 0.12));
     --border-focus: var(--primary);
+    --border-strong: color-mix(in srgb, var(--primary-base) 35%, rgba(0, 0, 0, 0.18));
+
     --text-main: #0F172A;
     --text-muted: #64748B;
     --text-inverse: #FFFFFF;
