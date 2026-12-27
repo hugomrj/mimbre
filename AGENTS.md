@@ -52,7 +52,7 @@ o las reglas de negocio, actualizá `CONTEXT.md` en el mismo commit.
 ```bash
 ./mvnw mn:run                 # desarrollo (http://localhost:8000)
 ./mvnw compile                # compilar
-./mvnw test                   # tests JUnit 5 (31 tests)
+./mvnw test                   # tests JUnit 5 (37 tests)
 ./mvnw clean package          # JAR sombreado en target/mimbre-0.1.jar
 python build.py               # package + jpackage → release/Mimbre
 ./mvnw validate               # enforcer
@@ -80,7 +80,7 @@ src/main/java/com/app/
 ├── AppPaths.java                 # rutas estables: ~/.mimbre/data y backups
 ├── LegacyDataMigrator.java       # migra ./data o ./target/data a ~/.mimbre
 ├── DatabaseInitializer.java      # base plantilla, seed 1 vez, backup
-├── BackupService.java            # backup online H2 (BACKUP TO) en ~/.mimbre/backups
+├── BackupService.java            # backup online H2, importación y descarga segura
 ├── DemoDataSeeder.java           # 10 categorías, 10 proveedores, 15 clientes, 49 productos
 ├── HomeController.java           # GET / → redirige al asistente
 ├── asistente/{controller,dto,service}
@@ -101,7 +101,7 @@ src/main/java/com/app/
 
 src/main/resources/
 ├── application.properties        # puerto 8000, H2, Flyway, backup, estáticos
-├── db/migration/                 # Flyway: V1 baseline, V2 fecha, V3 integridad, V4 categoría, V5 kardex, V6 secuencias, V7–V10 proveedor, precios, POS y pagos
+├── db/migration/                 # Flyway: V1 baseline, V2 fecha, V3 integridad, V4 categoría, V5 kardex, V6 secuencias, V7–V11 proveedor, precios, POS, pagos y cliente opcional
 ├── views/                        # Pebble: layout.html + <feature>/*.html + fragments/
 └── public/                       # css/, js/, vendor/ (htmx, chartjs, fontawesome, ...)
 ```
@@ -214,7 +214,7 @@ Para agregar o modificar un feature, seguí este orden:
   que mantiene el proceso vivo.
 - **Base en `~/.mimbre/data`**: sobrevive a `mvn clean`; no la borres a mano.
   `LegacyDataMigrator` copia una sola vez desde `./data` o `target/data`.
-- **Tests**: hay 31 (humo, baseline, migración, integridad, seed, kardex, numeración,
+- **Tests**: hay 37 (humo, baseline, migración, integridad, seed, kardex, numeración,
   proveedor, reportes, validaciones de venta/compra, pagos/código de barras,
   dashboard, alertas, asistente, backup y restauración). Si
   agregás lógica, sumá tests en `src/test/java` con JUnit 5 + Micronaut Test.

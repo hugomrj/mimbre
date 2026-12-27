@@ -19,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Simula una base creada con la version anterior de la app (esquema viejo, sin
- * historial de Flyway) y verifica que el baseline no borre datos y aplique V2.
+ * historial de Flyway) y verifica que el baseline no borre datos y aplique las
+ * migraciones nuevas.
  */
 class FlywayBaselineTest {
 
@@ -31,6 +32,7 @@ class FlywayBaselineTest {
         String url = "jdbc:h2:file:" + tempDir.resolve("database") + ";DB_CLOSE_DELAY=0";
 
         // 1. Base "legada": esquema viejo ya creado y un producto cargado.
+        //    Ademas, el esquema original tenia telefono/email/direccion NOT NULL.
         try (Connection conn = DriverManager.getConnection(url, "sa", "")) {
             try (Reader script = new InputStreamReader(
                     getClass().getResourceAsStream("/db/migration/V1__baseline.sql"),
@@ -40,10 +42,13 @@ class FlywayBaselineTest {
             try (Statement stmt = conn.createStatement()) {
                 stmt.execute("INSERT INTO producto (nombre, sku, precio, stock, categoria) " +
                         "VALUES ('Producto legado', 'LEG-001', 123456, 7, 'Prueba')");
+                stmt.execute("ALTER TABLE cliente ALTER COLUMN telefono SET NOT NULL");
+                stmt.execute("ALTER TABLE cliente ALTER COLUMN email SET NOT NULL");
+                stmt.execute("ALTER TABLE cliente ALTER COLUMN direccion SET NOT NULL");
             }
         }
 
-        // 2. Flyway encuentra el esquema sin historial: debe baselinarse en 1 y aplicar V2.
+        // 2. Flyway encuentra el esquema sin historial: debe baselinarse en 1 y aplicar el resto.
         Flyway flyway = Flyway.configure()
                 .dataSource(url, "sa", "")
                 .locations("classpath:db/migration")
@@ -52,7 +57,7 @@ class FlywayBaselineTest {
                 .load();
         flyway.migrate();
 
-        assertEquals("10", flyway.info().current().getVersion().getVersion());
+        assertEquals("11", flyway.info().current().getVersion().getVersion());
 
         // 3. Los datos siguen ahi y el historial registra baseline + migracion.
         try (Connection conn = DriverManager.getConnection(url, "sa", "");
@@ -71,6 +76,8 @@ class FlywayBaselineTest {
                 assertEquals("2", rs.getString(1));
                 assertEquals("SQL", rs.getString(2));
             }
+            stmt.execute("INSERT INTO cliente (nombre, ruc_documento) " +
+                    "VALUES ('Cliente sin telefono', 'RUC-LEG-001')");
             stmt.execute("SHUTDOWN");
         }
     }

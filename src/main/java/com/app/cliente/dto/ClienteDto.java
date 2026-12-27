@@ -1,8 +1,8 @@
 package com.app.cliente.dto;
 
 import io.micronaut.serde.annotation.Serdeable;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 
 @Serdeable
 public class ClienteDto {
@@ -14,11 +14,12 @@ public class ClienteDto {
     @NotBlank(message = "El RUC o Documento es obligatorio")
     private String rucDocumento;
 
-    @NotBlank(message = "El teléfono es obligatorio")
     private String telefono;
 
-    @NotBlank(message = "El correo electrónico es obligatorio")
-    @Email(message = "El formato del correo electrónico no es válido")
+    @Pattern(
+            regexp = "^\\s*$|^\\s*[^@\\s]+@[^@\\s]+\\s*$",
+            message = "El formato del correo electrónico no es válido"
+    )
     private String email;
 
     private String direccion;
@@ -36,7 +37,9 @@ public class ClienteDto {
     public void setTelefono(String telefono) { this.telefono = telefono; }
 
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public void setEmail(String email) {
+        this.email = (email == null || email.isBlank()) ? null : email.trim();
+    }
 
     public String getDireccion() { return direccion; }
     public void setDireccion(String direccion) { this.direccion = direccion; }

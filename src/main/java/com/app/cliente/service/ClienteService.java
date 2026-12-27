@@ -3,6 +3,7 @@ package com.app.cliente.service;
 import com.app.cliente.dto.ClienteDto;
 import com.app.cliente.model.Cliente;
 import com.app.cliente.repository.ClienteRepository;
+import com.app.exception.BusinessException;
 import io.micronaut.data.model.Page;
 import io.micronaut.data.model.Pageable;
 import io.micronaut.data.model.Sort;
@@ -101,14 +102,23 @@ public class ClienteService {
         return valor == null || valor.trim().isEmpty() ? null : valor.trim();
     }
 
+    private String normalizarRequerido(String valor, String mensaje) {
+        if (valor == null || valor.trim().isEmpty()) {
+            throw new BusinessException(mensaje);
+        }
+        return valor.trim();
+    }
+
     private Cliente mapToEntity(ClienteDto dto) {
         Cliente cliente = new Cliente();
         cliente.setId(dto.getId());
-        cliente.setNombre(dto.getNombre());
-        cliente.setRucDocumento(normalizar(dto.getRucDocumento()));
-        cliente.setTelefono(dto.getTelefono());
-        cliente.setEmail(dto.getEmail());
-        cliente.setDireccion(dto.getDireccion());
+        cliente.setNombre(normalizarRequerido(dto.getNombre(),
+                "El nombre del cliente no puede estar vacío."));
+        cliente.setRucDocumento(normalizarRequerido(dto.getRucDocumento(),
+                "El RUC o Documento es obligatorio."));
+        cliente.setTelefono(normalizar(dto.getTelefono()));
+        cliente.setEmail(normalizar(dto.getEmail()));
+        cliente.setDireccion(normalizar(dto.getDireccion()));
         return cliente;
     }
 }

@@ -26,6 +26,20 @@ La base H2 y los backups viven en la carpeta del usuario:
 Al arrancar, `LegacyDataMigrator` copia una sola vez los datos de `./data` o
 `./target/data` si todavía existen.
 
+## Backups y restauración
+
+Desde `http://localhost:8000/ui/configuracion` se pueden crear backups y:
+
+- **Descargar** un backup a la ubicación que elijas (el navegador pide el
+  destino en Chrome/Edge; en otros usa la descarga normal).
+- **Restaurar desde archivo** un `.zip` o `.mv.db` que te haya pasado otra
+  persona.
+- **Restaurar** o **borrar la base** de forma diferida: el cambio se aplica
+  recién cuando cerrás Mimbre por completo y lo volvés a abrir.
+
+Antes de reemplazar la base se guarda una copia previa
+`database-pre-restauracion-*.mv.db` en `~/.mimbre/backups/`.
+
 ## Comandos de Uso
 
 Para gestionar el ciclo de vida de la aplicación, utiliza los siguientes comandos en la terminal (desde la raíz del proyecto):

@@ -46,8 +46,10 @@ public class AsistenteService {
             "¿Cuánto vendí ayer?",
             "¿Cuánto vendí esta semana?",
             "¿Cuánto vendí este mes?",
+            "¿Cuánto vendí este año?",
             "¿Cuánto es mi ganancia estimada este mes?",
             "¿Qué productos se venden más este mes?",
+            "¿Cuáles son mis mejores clientes este mes?",
             "¿Cuáles son los medios de pago este mes?",
             "¿Cuál es mi ticket promedio este mes?",
             "¿Qué productos tengo que reponer?",
@@ -95,6 +97,10 @@ public class AsistenteService {
         if (q.contains("medio") || q.contains("forma de pago") || q.contains("formas de pago")
                 || q.contains("como me pagaron")) {
             return mediosPago(q);
+        }
+        if (q.contains("cliente") && (q.contains("mejor") || q.contains("mas")
+                || q.contains("ranking") || q.contains("top") || q.contains("compran"))) {
+            return topClientes(q);
         }
         if (q.contains("producto") && (q.contains("mas vendido") || q.contains("mas se venden")
                 || q.contains("se venden mas") || q.contains("vendieron") || q.contains("top producto"))) {
@@ -266,6 +272,55 @@ public class AsistenteService {
             respuesta.setEtiquetas(etiquetas);
             respuesta.setValores(valores);
         }
+        return respuesta;
+    }
+
+    private RespuestaAsistenteDto topClientes(String q) {
+        Rango r = rango(q, "mes");
+        List<VentaDto> ventas = ventasEnRango(r);
+        Map<String, String> nombres = new HashMap<>();
+        Map<String, BigDecimal> totales = new HashMap<>();
+        Map<String, Integer> facturas = new HashMap<>();
+
+        for (VentaDto venta : ventas) {
+            String nombre = venta.getClienteNombre() != null
+                    ? venta.getClienteNombre() : "Cliente Ocasional";
+            String clave = venta.getClienteId() != null
+                    ? "id:" + venta.getClienteId()
+                    : "nombre:" + nombre;
+            nombres.putIfAbsent(clave, nombre);
+            totales.merge(clave, nz(venta.getMontoTotal()), BigDecimal::add);
+            facturas.merge(clave, 1, Integer::sum);
+        }
+
+        List<Map.Entry<String, BigDecimal>> top = totales.entrySet().stream()
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+                .limit(5)
+                .toList();
+
+        RespuestaAsistenteDto respuesta = base("Mejores clientes de " + r.etiqueta(), "fa-users");
+        respuesta.setDetalle(periodoTexto(r));
+        if (top.isEmpty()) {
+            respuesta.setTexto("No hubo ventas " + r.etiqueta() + ".");
+        } else {
+            Map.Entry<String, BigDecimal> primero = top.get(0);
+            String nombrePrimero = nombres.get(primero.getKey());
+            int facturasPrimero = facturas.getOrDefault(primero.getKey(), 0);
+            respuesta.setTexto("El cliente que más compró fue " + nombrePrimero + ", con "
+                    + FormatoNumero.miles(primero.getValue()) + " en "
+                    + facturasTexto(facturasPrimero) + ".");
+            respuesta.setTipoGrafico("barras_horizontales");
+            respuesta.setFormatoValor("monto");
+            respuesta.setEtiquetas(top.stream().map(e -> nombres.get(e.getKey())).toList());
+            respuesta.setValores(top.stream().map(Map.Entry::getValue).toList());
+            for (Map.Entry<String, BigDecimal> e : top) {
+                respuesta.getItems().add(nombres.get(e.getKey()) + " — "
+                        + facturasTexto(facturas.getOrDefault(e.getKey(), 0))
+                        + " — " + FormatoNumero.miles(e.getValue()));
+            }
+        }
+        respuesta.setEnlace(urlReporte("ventas-cliente", r));
+        respuesta.setEnlaceTexto("Ver reporte de clientes");
         return respuesta;
     }
 

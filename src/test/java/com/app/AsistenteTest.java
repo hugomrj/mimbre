@@ -57,9 +57,15 @@ class AsistenteTest {
         crearProducto(categoria, "Producto C", "SKU-ASIST-C", new BigDecimal("50"), 2);
 
         LocalDateTime hoy = LocalDateTime.now();
-        ventaService.registrarVenta(venta(productoA.getId(), 3, hoy));
-        ventaService.registrarVenta(venta(productoB.getId(), 1, hoy));
-        ventaService.registrarVenta(venta(productoA.getId(), 2, hoy.minusDays(1)));
+        VentaDto ventaA = venta(productoA.getId(), 3, hoy);
+        ventaA.setClienteNombre("Cliente A");
+        ventaService.registrarVenta(ventaA);
+        VentaDto ventaB = venta(productoB.getId(), 1, hoy);
+        ventaB.setClienteNombre("Cliente B");
+        ventaService.registrarVenta(ventaB);
+        VentaDto ventaAyer = venta(productoA.getId(), 2, hoy.minusDays(1));
+        ventaAyer.setClienteNombre("Cliente A");
+        ventaService.registrarVenta(ventaAyer);
 
         assertEquals("400", asistenteService.consultar("¿Cuánto vendí hoy?").getMontoTexto());
         assertEquals("200", asistenteService.consultar("¿Cuánto vendí ayer?").getMontoTexto());
@@ -72,6 +78,11 @@ class AsistenteTest {
                 "¿Qué productos se venden más este mes?");
         assertTrue(top.isEncontrada());
         assertEquals("Producto A", top.getEtiquetas().get(0));
+
+        RespuestaAsistenteDto clientes = asistenteService.consultar(
+                "¿Cuáles son mis mejores clientes este mes?");
+        assertTrue(clientes.isEncontrada());
+        assertEquals("Cliente A", clientes.getEtiquetas().get(0));
 
         RespuestaAsistenteDto medios = asistenteService.consultar(
                 "¿Cuáles son los medios de pago este mes?");

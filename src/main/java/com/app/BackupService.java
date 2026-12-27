@@ -1,5 +1,6 @@
 package com.app;
 
+import com.app.exception.BusinessException;
 import io.micronaut.context.annotation.Value;
 import io.micronaut.data.connection.annotation.Connectable;
 import jakarta.inject.Singleton;
@@ -8,11 +9,15 @@ import org.slf4j.LoggerFactory;
 
 import javax.sql.DataSource;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
@@ -22,7 +27,12 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
 import java.util.stream.Stream;
 
 /**
@@ -36,6 +46,7 @@ public class BackupService {
     private static final Logger LOG = LoggerFactory.getLogger(BackupService.class);
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final long MAX_IMPORT_BYTES = 200L * 1024L * 1024L;
 
     private final DataSource dataSource;
     private final boolean enabled;
@@ -119,18 +130,15 @@ public class BackupService {
     }
 
     public boolean prepararRestauracion(String archivo) {
-        if (archivo == null || !archivo.startsWith("database-")
-                || !(archivo.endsWith(".mv.db") || archivo.endsWith(".zip"))) {
-            return false;
-        }
-        Path base = backupDir.toAbsolutePath().normalize();
-        Path origen = backupDir.resolve(archivo).normalize();
-        if (!origen.toAbsolutePath().normalize().startsWith(base) || !Files.isRegularFile(origen)) {
-            return false;
-        }
+        Path origen = resolverBackup(archivo);
+        if (origen == null) return false;
         try {
-            Files.createDirectories(AppPaths.dataDir());
-            Files.writeString(AppPaths.dataDir().resolve(".restore-request"), archivo, StandardCharsets.UTF_8);
+            Path data = AppPaths.dataDir();
+            Files.createDirectories(data);
+            asegurarInicializada(data);
+            Files.deleteIfExists(data.resolve(".delete-request"));
+            Files.writeString(data.resolve(".restore-request"),
+                    origen.getFileName().toString(), StandardCharsets.UTF_8);
             return true;
         } catch (IOException e) {
             LOG.warn("No se pudo preparar la restauración: {}", e.getMessage());
@@ -139,9 +147,190 @@ public class BackupService {
     }
 
     public void prepararBorrado() throws IOException {
-        Files.createDirectories(AppPaths.dataDir());
-        Files.writeString(AppPaths.dataDir().resolve(".delete-request"),
+        Path data = AppPaths.dataDir();
+        Files.createDirectories(data);
+        asegurarInicializada(data);
+        Files.deleteIfExists(data.resolve(".restore-request"));
+        Files.writeString(data.resolve(".delete-request"),
                 LocalDateTime.now().toString(), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Resuelve un nombre de backup sólo si vive dentro de la carpeta de backups.
+     * Se usa tanto para restaurar como para descargar.
+     */
+    public Path resolverBackup(String archivo) {
+        if (archivo == null) return null;
+        String nombre = archivo.trim();
+        if (!esNombreBackupValido(nombre)) return null;
+
+        Path base = backupDir.toAbsolutePath().normalize();
+        Path origen = backupDir.resolve(nombre).normalize();
+        if (!origen.toAbsolutePath().normalize().startsWith(base)) return null;
+        if (!Files.isRegularFile(origen)) return null;
+        return origen;
+    }
+
+    /**
+     * Importa una base enviada desde otra instalación. Acepta un .zip con un
+     * .mv.db dentro o un .mv.db directo, valida que sea una base H2 de Mimbre y
+     * la guarda en la carpeta de backups para restaurarla en el próximo inicio.
+     */
+    public String importar(InputStream contenido, String nombreOriginal, long tamano) throws IOException {
+        if (contenido == null) {
+            throw new BusinessException("Seleccioná un archivo de backup.");
+        }
+        String extension = extensionImportable(nombreOriginal);
+        if (extension == null) {
+            throw new BusinessException("El archivo debe ser un backup .zip o una base .mv.db.");
+        }
+        if (tamano > MAX_IMPORT_BYTES) {
+            throw new BusinessException("El archivo supera el tamaño máximo permitido (200 MB).");
+        }
+
+        Files.createDirectories(backupDir);
+        Path temporal = null;
+        Path extraido = null;
+        try {
+            temporal = Files.createTempFile(backupDir, "import-", extension);
+            copiarConLimite(contenido, temporal, MAX_IMPORT_BYTES);
+            if (Files.size(temporal) == 0) {
+                throw new BusinessException("El archivo está vacío.");
+            }
+
+            Path baseAValidar = temporal;
+            if (".zip".equals(extension)) {
+                extraido = Files.createTempFile(backupDir, "import-db-", ".mv.db");
+                extraerMvDb(temporal, extraido);
+                baseAValidar = extraido;
+            }
+
+            if (!esBaseMimbre(baseAValidar)) {
+                throw new BusinessException(
+                        "El archivo no parece una base de datos de Mimbre. Elegí un backup .zip o un database.mv.db válido.");
+            }
+
+            String sello = LocalDateTime.now().format(STAMP);
+            String nombre = "database-importada-" + sello + extension;
+            Path destino = backupDir.resolve(nombre);
+            int sufijo = 1;
+            while (Files.exists(destino)) {
+                nombre = "database-importada-" + sello + "-" + sufijo + extension;
+                destino = backupDir.resolve(nombre);
+                sufijo++;
+            }
+            Files.move(temporal, destino);
+            temporal = null;
+            LOG.info("Base importada desde {} como {}", nombreOriginal, nombre);
+            return nombre;
+        } catch (BusinessException e) {
+            throw e;
+        } catch (IOException e) {
+            throw new BusinessException("No se pudo importar el archivo: " + e.getMessage(), e);
+        } finally {
+            try {
+                if (temporal != null) Files.deleteIfExists(temporal);
+                if (extraido != null) Files.deleteIfExists(extraido);
+            } catch (IOException ignored) {
+                // El archivo temporal no debe tapar el error original.
+            }
+        }
+    }
+
+    public boolean hayRestauracionPendiente() {
+        return Files.isRegularFile(AppPaths.dataDir().resolve(".restore-request"));
+    }
+
+    public boolean hayBorradoPendiente() {
+        return Files.isRegularFile(AppPaths.dataDir().resolve(".delete-request"));
+    }
+
+    public String archivoRestauracionPendiente() {
+        Path marker = AppPaths.dataDir().resolve(".restore-request");
+        if (!Files.isRegularFile(marker)) return null;
+        try {
+            return Files.readString(marker, StandardCharsets.UTF_8).trim();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static String extensionImportable(String nombreOriginal) {
+        if (nombreOriginal == null) return null;
+        String nombre = nombreOriginal.replace('\\', '/');
+        nombre = nombre.substring(nombre.lastIndexOf('/') + 1).trim().toLowerCase(Locale.ROOT);
+        if (nombre.endsWith(".mv.db")) return ".mv.db";
+        if (nombre.endsWith(".zip")) return ".zip";
+        return null;
+    }
+
+    private static void copiarConLimite(InputStream entrada, Path destino, long maximo)
+            throws IOException {
+        try (OutputStream salida = Files.newOutputStream(destino)) {
+            byte[] buffer = new byte[8192];
+            long total = 0;
+            int leidos;
+            while ((leidos = entrada.read(buffer)) != -1) {
+                total += leidos;
+                if (total > maximo) {
+                    throw new BusinessException("El archivo supera el tamaño máximo permitido (200 MB).");
+                }
+                salida.write(buffer, 0, leidos);
+            }
+        }
+    }
+
+    private static void extraerMvDb(Path zip, Path destino) throws IOException {
+        try (ZipFile archivoZip = new ZipFile(zip.toFile())) {
+            Enumeration<? extends ZipEntry> entradas = archivoZip.entries();
+            while (entradas.hasMoreElements()) {
+                ZipEntry entrada = entradas.nextElement();
+                if (!entrada.isDirectory()
+                        && entrada.getName().toLowerCase(Locale.ROOT).endsWith(".mv.db")) {
+                    try (InputStream contenido = archivoZip.getInputStream(entrada)) {
+                        copiarConLimite(contenido, destino, MAX_IMPORT_BYTES);
+                    }
+                    return;
+                }
+            }
+        } catch (ZipException e) {
+            throw new BusinessException("El .zip no es válido o está dañado.");
+        }
+        throw new BusinessException("El .zip no contiene un archivo .mv.db.");
+    }
+
+    private static boolean esBaseMimbre(Path archivo) {
+        String ruta = archivo.toAbsolutePath().toString();
+        if (ruta.toLowerCase(Locale.ROOT).endsWith(".mv.db")) {
+            ruta = ruta.substring(0, ruta.length() - ".mv.db".length());
+        }
+        String url = "jdbc:h2:file:" + ruta.replace('\\', '/')
+                + ";IFEXISTS=TRUE;ACCESS_MODE_DATA=r";
+        try (Connection conn = DriverManager.getConnection(url, "sa", "");
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(
+                     "SELECT COUNT(DISTINCT LOWER(TABLE_NAME)) FROM INFORMATION_SCHEMA.TABLES "
+                             + "WHERE LOWER(TABLE_NAME) IN ('producto', 'producto_categoria', "
+                             + "'cliente', 'proveedor', 'venta', 'venta_detalle', 'compra')")) {
+            return rs.next() && rs.getInt(1) == 7;
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    private static void asegurarInicializada(Path data) throws IOException {
+        Path marker = data.resolve(".initialized");
+        if (!Files.exists(marker)) {
+            Files.createFile(marker);
+        }
+    }
+
+    private static boolean esNombreBackupValido(String nombre) {
+        return nombre.startsWith("database-")
+                && (nombre.endsWith(".mv.db") || nombre.endsWith(".zip"))
+                && nombre.indexOf('/') < 0
+                && nombre.indexOf('\\') < 0
+                && !nombre.contains("..");
     }
 
     private BackupDto toDto(Path archivo) {

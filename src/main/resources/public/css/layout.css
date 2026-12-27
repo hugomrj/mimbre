@@ -75,16 +75,11 @@
 .sidebar-footer { padding: 16px 0; flex-shrink: 0; }
 
 .sidebar-user { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 10px; }
-.sidebar-user-avatar {
-    width: 32px; height: 32px; border-radius: 50%; background: var(--bg-surface-hover);
-    border: 1px solid var(--border-line); /* ✅ Cambiado a border-line */
-    display: flex; align-items: center; justify-content: center;
-    color: var(--text-main); font-weight: 600; font-size: 0.8rem; flex-shrink: 0; transition: all 0.2s ease;
-}
 .sidebar-icon-btn {
     width: 32px; height: 32px; border-radius: 8px; border: none; background: none;
     color: var(--text-muted); cursor: pointer; display: flex; align-items: center;
     justify-content: center; font-size: 1rem; transition: color 0.2s ease;
+    text-decoration: none;
 }
 .sidebar-icon-btn:hover { color: var(--text-main); }
 

@@ -42,7 +42,7 @@ comprobantes y dashboard.
   - V8 RUC de proveedor obligatorio.
   - V9 precios de venta y compra del producto.
 - Datos movidos de `./data`/`target/data` a **`~/.mimbre/data`**.
-- `BackupService`: `BACKUP TO` de H2 a `~/.mimbre/backups` (`.zip`), compatibilidad con `.mv.db` antiguos y retención 30 días. La restauración guarda primero una copia de la base actual.
+- `BackupService`: `BACKUP TO` de H2 a `~/.mimbre/backups` (`.zip`), compatibilidad con `.mv.db` antiguos y retención 30 días. La restauración guarda primero una copia de la base actual. Desde Configuración se pueden descargar backups a una ubicación elegida e importar `.zip`/`.mv.db` desde el disco; la restauración y el borrado quedan programados para el próximo arranque.
 - Soft delete en producto, cliente y proveedor; listados filtran activos.
 - Errores de integridad devueltos como HTTP 400.
 - Proveedores con campos opcionales; email vacío válido (`@Pattern`) y RUC/email vacíos normalizados a `NULL`.
@@ -69,7 +69,7 @@ comprobantes y dashboard.
 - POS v1: carga por código de barras, carga manual, cliente con alta rápida, formas de pago mixtas y vuelto; pagos también en Ventas.
 
 ### Tests
-- **31 tests**, última corrida completa: 31/31 (incluye reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración).
+- **37 tests**, última corrida completa: 37/37 (incluye reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración).
   - humo de contexto, baseline Flyway, migración legacy, integridad, seed, kardex, numeración, proveedor, reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración.
 - Dashboard rediseñado: 4 tarjetas KPI, alertas de costos y stock dormido, reposición con días de cobertura, mejor día/franja, ventas por categoría, medios de pago, ventas/ganancia y paleta monocroma `--chart-1..5` del tema.
 - Reportes accesibles desde un submenú del menú lateral; se eliminó el hub de tarjetas.

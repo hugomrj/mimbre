@@ -12,6 +12,29 @@
         <p>Datos locales, backups y mantenimiento de la base.</p>
     </div>
 
+    {% if restauracionPendiente %}
+    <div class="config-alerta config-alerta--pendiente">
+        <i class="fas fa-triangle-exclamation"></i>
+        <strong>Restauración pendiente.</strong>
+        Se aplicará al cerrar y volver a abrir Mimbre. Cerrá Mimbre por completo
+        (ícono de la bandeja → Salir, o Ctrl+C) y abrila de nuevo.
+        <strong>No alcanza con cerrar o recargar el navegador.</strong>
+        {% if archivoRestauracionPendiente %}
+        <div class="config-pendiente-archivo">Backup: <code>{{ archivoRestauracionPendiente }}</code></div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if borradoPendiente %}
+    <div class="config-alerta config-alerta--pendiente">
+        <i class="fas fa-triangle-exclamation"></i>
+        <strong>Borrado pendiente.</strong>
+        Se aplicará al cerrar y volver a abrir Mimbre. Cerrá Mimbre por completo
+        (ícono de la bandeja → Salir, o Ctrl+C) y abrila de nuevo.
+        <strong>No alcanza con cerrar o recargar el navegador.</strong>
+    </div>
+    {% endif %}
+
     {% if mensaje %}
     <div class="config-alerta config-alerta--ok">{{ mensaje }}</div>
     {% endif %}
@@ -27,6 +50,20 @@
 
             <form method="post" action="/ui/configuracion/backup" style="margin-top:16px;">
                 <button type="submit" class="btn-primary"><i class="fas fa-download"></i> Crear backup ahora</button>
+            </form>
+
+            <hr class="config-divider">
+
+            <h4 class="config-subtitle"><i class="fas fa-file-import"></i> Restaurar desde otro archivo</h4>
+            <p class="config-text">
+                Elegí un backup <strong>.zip</strong> o un archivo <strong>.mv.db</strong>
+                que te haya pasado otra persona.
+            </p>
+            <form method="post" action="/ui/configuracion/restaurar-archivo"
+                  enctype="multipart/form-data"
+                  onsubmit="return confirm('¿Importar y restaurar este archivo? Se aplicará al cerrar y volver a abrir Mimbre. Se guardará una copia de tu base actual.');">
+                <input type="file" name="archivo" accept=".zip,.mv.db" class="config-file" required>
+                <button type="submit" class="btn-primary"><i class="fas fa-upload"></i> Restaurar desde archivo</button>
             </form>
         </section>
 
@@ -53,11 +90,17 @@
                     </td>
                     <td>{{ b.tamano }}</td>
                     <td style="text-align:right">
-                        <form method="post" action="/ui/configuracion/restaurar"
-                              onsubmit="return confirm('¿Restaurar este backup? Se aplicará al reiniciar Mimbre.');">
-                            <input type="hidden" name="archivo" value="{{ b.archivo }}">
-                            <button type="submit" class="btn-ghost"><i class="fas fa-rotate-left"></i> Restaurar</button>
-                        </form>
+                        <div class="config-actions">
+                            <a href="/ui/configuracion/backups/descargar?archivo={{ b.archivo }}"
+                               class="btn-ghost" data-download-backup="{{ b.archivo }}">
+                                <i class="fas fa-download"></i> Descargar
+                            </a>
+                            <form method="post" action="/ui/configuracion/restaurar"
+                                  onsubmit="return confirm('¿Restaurar este backup? Se aplicará al cerrar y volver a abrir Mimbre.');">
+                                <input type="hidden" name="archivo" value="{{ b.archivo }}">
+                                <button type="submit" class="btn-ghost"><i class="fas fa-rotate-left"></i> Restaurar</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}

@@ -107,6 +107,9 @@ Notas de diseño:
 
 - Todas las tablas tienen `creado_en` / `actualizado_en`; producto, categoría,
   cliente y proveedor tienen `activo` para soft delete.
+- En `Cliente`, solo `nombre` y `rucDocumento` son obligatorios; `telefono`,
+  `email` y `direccion` son opcionales y se normalizan a `NULL` si vienen vacíos.
+  Si se informa un correo, debe tener formato válido.
 
 - La integridad referencial se apoya en **foreign keys reales** (migraciones V3
   y V4) y en las validaciones de los servicios.
@@ -187,8 +190,8 @@ Notas de diseño:
 - Página de inicio con título, input de pregunta, autocompletado y preguntas
   sugeridas; el dashboard queda accesible desde el menú **Panel**.
 - Motor local por reglas (sin IA externa) que reconoce ventas por período, ticket
-  promedio, ganancia estimada, productos más vendidos, medios de pago, bajo stock
-  y productos sin movimiento. Ante una pregunta no reconocida responde con una
+  promedio, ganancia estimada, productos más vendidos, mejores clientes, medios
+  de pago, bajo stock y productos sin movimiento. Ante una pregunta no reconocida responde con una
   sugerencia en lugar de inventar datos.
 - Las respuestas pueden incluir monto, texto, detalle, lista de ítems, gráfico y
   enlace al reporte correspondiente.
@@ -296,6 +299,7 @@ Mapeo: `ResourceNotFoundException` → 404; `StockInsuficienteException`,
 - `/ui/pos` → punto de venta
 - `/ui/ventas/list|form|detalle|save|anular/{id}`
 - `/ui/compras/list|form|detalle|buscar-producto|save|anular/{id}`
+- `/ui/configuracion` → backups, descarga, restauración desde archivo y borrado seguro
 
 Listados paginados con `?page=&size=` (default 10) y búsqueda con `?q=` (LIKE
 case-insensitive sobre nombre/SKU/RUC). Los reportes se navegan desde el submenú
@@ -330,6 +334,9 @@ las exportaciones CSV están en `/ui/reportes/exportar/{tipo}`.
     producto.
   - `V10__pos_pagos_codigo_barras.sql`: agrega `producto.codigo_barras`,
     `forma_pago`, `venta_pago` y los medios de pago iniciales.
+  - `V11__cliente_opcional.sql`: quita el `NOT NULL` de `cliente.telefono`,
+    `cliente.email` y `cliente.direccion`; solo nombre y RUC siguen siendo
+    obligatorios.
   - `baseline-on-migrate=true` y `baseline-version=1`: una base existente sin
     historial se marca como versión 1 y solo se aplican las migraciones nuevas,
     sin perder datos.
@@ -342,11 +349,21 @@ las exportaciones CSV están en `/ui/reportes/exportar/{tipo}`.
   los `.mv.db` antiguos. Borra las copias más viejas que
   `app.backup.retention-days` (30 por defecto). Propiedades:
   `app.backup.enabled`, `app.backup.dir`, `app.backup.retention-days`.
+  También importa un `.zip` o `.mv.db` enviado desde otra instalación (valida que
+  tenga las tablas básicas de Mimbre y acepta hasta 200 MB), resuelve descargas
+  sólo dentro de la carpeta de backups y expone si hay una restauración o borrado
+  pendiente. Endpoints de UI: `GET /ui/configuracion/backups/descargar?archivo=`
+  y `POST /ui/configuracion/restaurar-archivo` (multipart).
 - Al restaurar (al arrancar, antes de abrir H2), `DatabaseMaintenance` guarda
   primero una copia de la base actual con prefijo
   `database-pre-restauracion-AAAAmmdd-HHmmss-SSS.mv.db`; si la restauración
   falla, vuelve a dejar esa copia. Los backups `.zip` se restauran extrayendo el
   `.mv.db` que contienen.
+- Restaurar y borrar son operaciones **diferidas**: la UI escribe
+  `.restore-request` o `.delete-request` y muestra un aviso; se aplican recién al
+  cerrar y volver a abrir Mimbre, antes de abrir H2. Programar una operación
+  limpia el marcador opuesto y asegura `.initialized` para no volver a sembrar
+  datos demo.
 - `DemoDataSeeder` carga 10 categorías, 10 proveedores, 15 clientes y 49
   productos con precios en guaraníes.
 - `DevSeedController` permite generar 100 clientes, 100 productos, 50 compras y
@@ -399,7 +416,7 @@ python build.py         # package + jpackage → release/Mimbre (JRE incluido)
   autenticación, sesiones ni roles: la app se abre directo en la PC del negocio
   y, si existe, el usuario es predeterminado y transparente. Los endpoints de
   desarrollo están expuestos.
-- **Tests** (31): humo, baseline, migración, integridad, seed, kardex,
+- **Tests** (37): humo, baseline, migración, integridad, seed, kardex,
   numeración, proveedor, reportes (anulados/inactivos), validaciones de
   venta/compra, pagos/código de barras, dashboard, alertas, asistente y
   backup/restauración. Todavía no hay tests de caja, cobranzas ni UI.

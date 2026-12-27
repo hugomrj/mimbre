@@ -5,8 +5,8 @@
 > bloquea. Contexto del sistema: `CONTEXT.md`. Reglas de trabajo: `AGENTS.md`.
 > Plan por hitos y revisiones: `PLAN.md`. Traspaso de sesión: `PROCESS.md`.
 
-**Última actualización:** 2026-12-17 · **Versión:** 1.0 · **Rama:** `main` · **Commit v1:** `e27bee7`
-**Tests:** 31 · **Cobertura:** sin medir
+**Última actualización:** 2026-12-27 · **Versión:** 1.0 · **Rama:** `main` · **Commit v1:** `e27bee7`
+**Tests:** 37 · **Cobertura:** sin medir
 
 ---
 
@@ -16,12 +16,12 @@
 > entonces proponé o ejecutá. No asumas que algo está hecho porque exista el
 > archivo: verificá contra `## Hecho` y contra el repo.
 
-| Pregunta | Estado al 2026-11-23 |
+| Pregunta | Estado al 2026-12-27 |
 |---|---|
 | **¿Qué es el proyecto?** | **Mimbre**: gestión comercial de escritorio para un pequeño negocio paraguayo (productos, categorías, clientes, proveedores, ventas, compras, stock y dashboard). Java 21 + Micronaut 4.8 + H2 + Pebble/HTMX, offline en `http://localhost:8000`. |
 | **¿En qué fase está?** | **v1.0 cerrada como base operativa interna.** M0–M3 aprobados, más dashboard, reportes, backups y configuración. Caja, cobranzas, gastos y devoluciones quedan para **v2**. |
-| **¿Qué está terminado y usable?** | CRUD de productos, categorías, clientes y proveedores; precios de venta y compra; ventas y compras; kardex; anulaciones; pagos mixtos y vuelto en Ventas; **POS por código de barras**; asistente de consultas como página de inicio; dashboard con 4 KPIs y gráficos monocromos; reportes con CSV; búsqueda global; ajuste de stock con motivo; configuración, backups, restauración y borrado seguro; build multiplataforma. |
-| **¿Qué estoy haciendo ahora?** | **Asistente como página de inicio:** input con autocompletado y preguntas sugeridas sobre ventas, ganancia, productos, medios de pago, stock y reposición; el dashboard quedó en el menú **Panel**. El **centro de alertas** está en `/ui/alertas`, accesible desde la campana de la barra superior. |
+| **¿Qué está terminado y usable?** | CRUD de productos, categorías, clientes y proveedores; precios de venta y compra; ventas y compras; kardex; anulaciones; pagos mixtos y vuelto en Ventas; **POS por código de barras**; asistente de consultas como página de inicio; dashboard con 4 KPIs y gráficos monocromos; reportes con CSV; búsqueda global; ajuste de stock con motivo; configuración, backups descargables/importables, restauración y borrado seguro; build multiplataforma. |
+| **¿Qué estoy haciendo ahora?** | **Clientes:** solo nombre y RUC/documento son obligatorios; teléfono, correo y dirección son opcionales. El backup y transporte de la base ya quedaron implementados. |
 | **¿Cuál es la próxima acción concreta?** | Revisar el asistente y el dashboard, y avanzar con el cierre de v1 (versión/build/docs, anulación de ventas pagadas y backup). Después, iniciar **v2 por M4 — Caja**. |
 | **¿Qué me bloquea?** | Nada. |
 | **¿Qué decisión está pendiente?** | Orden fino de v2. Recomendación registrada: Caja → formas de pago → Cobranzas → Gastos. |
@@ -75,7 +75,7 @@
 | Java / Micronaut | 21 / 4.8.0 |
 | Base de datos | H2 en `~/.mimbre/data/database.mv.db` (backups en `~/.mimbre/backups`) |
 | Puerto | 8000 |
-| Tests | 31 (humo, baseline, migración, integridad, seed, kardex, numeración, proveedor, reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración) |
+| Tests | 37 (humo, baseline, migración, integridad, seed, kardex, numeración, proveedor, reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración) |
 | Distribución | `jpackage` app-image (Win/Linux/macOS) vía `build.py` + CI |
 | Último commit | `d2ba73d` + correcciones de v1 sin commitear |
 
@@ -110,10 +110,6 @@
   - Hoy todo pasa por `MovimientoStockService`, pero sin lock; la app es monousuario local.
   - Criterio: `UPDATE ... WHERE stock >= ?` o versión optimista, con test.
 
-- [ ] **Validación en DTOs de cliente y proveedor** · `media`
-  - Revisar que los `@Valid` de los controladores tengan constraints reales.
-  - Criterio: errores 400 claros al enviar datos inválidos.
-
 - [ ] **Completar o eliminar `DevSeedController.limpiar`** · `baja`
   - Hoy solo devuelve conteos, no borra.
   - Criterio: borra en orden respetando dependencias, o se elimina el endpoint.
@@ -135,10 +131,6 @@
 - [ ] **Normalizar `Producto.categoria` a FK** · `media`
   - Es M1b: `categoria_id` + migración de datos + formularios y seed por ID.
 
-- [ ] **Restore de la base desde la UI** · `media`
-  - El backup automático ya existe en `~/.mimbre/backups`; falta restaurar desde la app.
-  - Criterio: elegir un backup y recuperar los datos con confirmación.
-
 ### Distribución
 
 - [ ] **Instaladores nativos** · `baja`
@@ -159,6 +151,8 @@
 ### Base de datos y calidad
 
 - [x] **Fix guardado de precios de producto** (2026-12-17): los precios visibles se siguen formateando con separador de miles, pero el formulario envía el valor crudo mediante inputs ocultos; se actualizó `main.js` con cache-busting. Así un precio como `450.000` se guarda como `450000` y no como `450`.
+- [x] **Backup: descarga, importación y estado pendiente** (2026-12-27): cada backup se puede descargar a una ubicación elegida; se puede importar un `.zip`/`.mv.db` desde el disco con validación de tablas básicas, y la restauración/borrado programados muestran un aviso persistente para reiniciar Mimbre. Tests `BackupServiceTest` y `DatabaseMaintenanceTest`.
+- [x] **Clientes con datos opcionales** (2026-12-27): solo `nombre` y `rucDocumento` son obligatorios; `telefono`, `email` y `direccion` se pueden dejar vacíos y se guardan como `NULL`. El correo, si se informa, sigue validándose. Test `ClienteTest` y migración `V11__cliente_opcional.sql`.
 - [x] **Asistente como página de inicio** (2026-12-17): nueva página `/ui/asistente` con título, input, autocompletado, preguntas sugeridas y respuestas con texto, lista, gráfico y enlace; parser local para ventas, ganancia estimada, productos más vendidos, medios de pago, ticket, bajo stock y stock dormido. API `/api/asistente/consultar`. El dashboard pasó a llamarse Panel. Test `AsistenteTest`.
 - [x] **Dashboard paso 1** (2026-12-14): de 8 tarjetas KPI a 4 tarjetas (ventas del mes con hoy y variación, ganancia estimada con margen y aviso de productos sin costo, ticket promedio con facturas, bajo stock); compras/inventario/catálogo en franja secundaria; colores de gráficos tomados de `--chart-1..5` del tema, categorías agrupadas en top 4 + Otros y refresco al cambiar tema/paleta. Test `DashboardTest`.
 - [x] **Dashboard paso 2** (2026-12-14): ventas por categoría en barras monocromas, gráfico de medios de pago, ventas y ganancia estimada de 6 meses y top productos con importe/unidades. El aviso de productos sin costo pasó a una sección de alertas. Test `DashboardTest`.
@@ -197,6 +191,8 @@
 - [x] Assets vendorizados para funcionar **offline** (HTMX, Chart.js, FontAwesome, fuentes).
 - [x] Manejo global de errores con mensajes en español y toast vía `HX-Trigger`.
 - [x] Dashboard ampliado y compacto: 8 KPIs, 4 gráficos combinados con relieve, ranking top y bajo stock.
+- [x] **Pie del menú lateral** (2026-12-27): el avatar `A` fue reemplazado por un engranaje que abre `/ui/configuracion`; el icono de paleta se mantiene al lado.
+- [x] **Asistente: ranking de clientes** (2026-12-27): nueva intención “mejores clientes” con gráfico y enlace al reporte; se agregaron “¿Cuáles son mis mejores clientes este mes?” y “¿Cuánto vendí este año?” a las sugerencias.
 
 ### Infraestructura
 
@@ -249,6 +245,10 @@
 
 | Fecha | Qué | Referencia |
 |---|---|---|
+| 2026-12-27 | Fix esquema de clientes: V11 quita `NOT NULL` de teléfono, email y dirección | 37 tests en verde |
+| 2026-12-27 | Clientes: solo nombre y RUC obligatorios; el resto de los datos pasa a ser opcional | 37 tests en verde |
+| 2026-12-27 | Backups descargables, restauración desde archivo del disco, validación de base, avisos de operación pendiente y límite de subida de 200 MB | 35 tests en verde |
+| 2026-12-27 | Engranaje de Configuración en el pie del menú y ranking de mejores clientes en el asistente | 31 tests en verde |
 | 2026-12-17 | Asistente como página de inicio con preguntas sugeridas, autocompletado y respuestas con gráfico; dashboard renombrado Panel | 31 tests en verde |
 | 2026-12-17 | Fix guardado de precios de producto: el formulario envía el valor crudo además del texto formateado | 30 tests en verde |
 | 2026-12-14 | Se agregó la paleta Grafito y el color principal de todas las paletas ahora se adapta suavemente al tema oscuro/claro | 30 tests en verde |

@@ -26,17 +26,21 @@ public final class DatabaseMaintenance {
     static void procesar(Path data, Path backups) {
         try {
             Files.createDirectories(data);
-
+            // La restauración manda si por algún motivo quedaron los dos pedidos:
+            // nunca borramos la base para después intentar restaurarla.
+            Path restaurar = data.resolve(".restore-request");
             Path borrar = data.resolve(".delete-request");
-            if (Files.exists(borrar)) {
+            boolean teniaSolicitud = Files.exists(restaurar) || Files.exists(borrar);
+            if (!Files.exists(restaurar) && Files.exists(borrar)) {
                 Files.deleteIfExists(data.resolve("database.mv.db"));
                 Files.deleteIfExists(data.resolve("database.trace.db"));
                 Files.deleteIfExists(data.resolve("database.lock.db"));
                 Files.deleteIfExists(borrar);
                 System.out.println("Base de datos eliminada. Se creará una base vacía al iniciar.");
+            } else if (Files.exists(borrar)) {
+                Files.deleteIfExists(borrar);
             }
 
-            Path restaurar = data.resolve(".restore-request");
             if (Files.exists(restaurar)) {
                 String archivo = Files.readString(restaurar, StandardCharsets.UTF_8).trim();
                 Path origen = backups.resolve(archivo).normalize();
@@ -75,8 +79,21 @@ public final class DatabaseMaintenance {
                 }
                 Files.deleteIfExists(restaurar);
             }
+            // Si se restauró una base de otra instalación o se borró la actual,
+            // Mimbre no debe volver a cargar los datos demo encima. En un arranque
+            // normal no se toca el marcador: una instalación nueva debe sembrar.
+            if (teniaSolicitud) {
+                asegurarInicializada(data);
+            }
         } catch (IOException e) {
             System.err.println("No se pudieron aplicar las tareas de mantenimiento: " + e.getMessage());
+        }
+    }
+
+    private static void asegurarInicializada(Path data) throws IOException {
+        Path marker = data.resolve(".initialized");
+        if (!Files.exists(marker)) {
+            Files.createFile(marker);
         }
     }
 
