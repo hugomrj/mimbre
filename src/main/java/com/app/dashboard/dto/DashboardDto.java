@@ -28,6 +28,7 @@ public class DashboardDto {
     private Integer totalProveedoresCount = 0;
     private Integer productosBajoStockCount = 0;
     private Integer productosSinCostoCount = 0;
+    private Integer productosVendidosSinCosto = 0;
 
     // Series
     private List<String> fechasVentas = new ArrayList<>();
@@ -54,6 +55,9 @@ public class DashboardDto {
     private List<String> productosSinMovimientoNombres = new ArrayList<>();
     private String mejorDiaSemana;
     private String mejorFranjaHoraria;
+    private String mesSeleccionado;
+    private String mesLabel;
+    private boolean esMesActual;
 
     public BigDecimal getTotalVentasMes() { return totalVentasMes; }
     public void setTotalVentasMes(BigDecimal totalVentasMes) { this.totalVentasMes = totalVentasMes; }
@@ -96,6 +100,9 @@ public class DashboardDto {
 
     public Integer getProductosSinCostoCount() { return productosSinCostoCount; }
     public void setProductosSinCostoCount(Integer productosSinCostoCount) { this.productosSinCostoCount = productosSinCostoCount; }
+
+    public Integer getProductosVendidosSinCosto() { return productosVendidosSinCosto; }
+    public void setProductosVendidosSinCosto(Integer productosVendidosSinCosto) { this.productosVendidosSinCosto = productosVendidosSinCosto; }
 
     public List<String> getFechasVentas() { return fechasVentas; }
     public void setFechasVentas(List<String> fechasVentas) { this.fechasVentas = fechasVentas; }
@@ -165,4 +172,13 @@ public class DashboardDto {
 
     public String getMejorFranjaHoraria() { return mejorFranjaHoraria; }
     public void setMejorFranjaHoraria(String mejorFranjaHoraria) { this.mejorFranjaHoraria = mejorFranjaHoraria; }
+
+    public String getMesSeleccionado() { return mesSeleccionado; }
+    public void setMesSeleccionado(String mesSeleccionado) { this.mesSeleccionado = mesSeleccionado; }
+
+    public String getMesLabel() { return mesLabel; }
+    public void setMesLabel(String mesLabel) { this.mesLabel = mesLabel; }
+
+    public boolean isEsMesActual() { return esMesActual; }
+    public void setEsMesActual(boolean esMesActual) { this.esMesActual = esMesActual; }
 }

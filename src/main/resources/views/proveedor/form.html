@@ -44,6 +44,14 @@
                     <input type="text" id="provDireccion" name="direccion" value="{{ proveedor.direccion }}" class="form-control">
                 </div>
 
+                <div class="form-group col-2">
+                    <label class="form-label" for="provActivo">Estado</label>
+                    <select id="provActivo" name="activo" class="form-control vanilla-select">
+                        <option value="true" {% if not proveedor.id or proveedor.activo %}selected{% endif %}>Activo</option>
+                        <option value="false" {% if proveedor.id and not proveedor.activo %}selected{% endif %}>Inactivo</option>
+                    </select>
+                </div>
+
                 <div class="form-actions">
                     <button type="submit" class="btn-add">Guardar Proveedor</button>
                     <button type="button" class="btn-ghost"

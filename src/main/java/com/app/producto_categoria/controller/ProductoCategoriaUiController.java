@@ -24,11 +24,15 @@ public class ProductoCategoriaUiController {
     }
 
     @View("producto_categoria/table")
-    @Get("/list{?page,size,q}")
+    @Get("/list{?page,size,q,inactivos,todos}")
     public Map<String, Object> list(@Nullable @QueryValue("page") Integer page,
                                     @Nullable @QueryValue("size") Integer size,
-                                    @Nullable @QueryValue("q") String q) {
-        return buildTableModel(page, size, null, null, q);
+                                    @Nullable @QueryValue("q") String q,
+                                    @Nullable @QueryValue("inactivos") Boolean inactivos,
+                                    @Nullable @QueryValue("todos") Boolean todos) {
+        boolean verTodos = Boolean.TRUE.equals(todos);
+        return buildTableModel(page, size, null, null, q,
+                !verTodos && Boolean.TRUE.equals(inactivos), verTodos);
     }
 
     @View("producto_categoria/form")
@@ -89,14 +93,24 @@ public class ProductoCategoriaUiController {
     }
 
     private Map<String, Object> buildTableModel(Integer page, Integer size, String mensaje, String error) {
-        return buildTableModel(page, size, mensaje, error, null);
+        return buildTableModel(page, size, mensaje, error, null, false);
     }
 
     private Map<String, Object> buildTableModel(Integer page, Integer size, String mensaje, String error, String q) {
+        return buildTableModel(page, size, mensaje, error, q, false);
+    }
+
+    private Map<String, Object> buildTableModel(Integer page, Integer size, String mensaje, String error,
+                                                String q, boolean inactivos) {
+        return buildTableModel(page, size, mensaje, error, q, inactivos, false);
+    }
+
+    private Map<String, Object> buildTableModel(Integer page, Integer size, String mensaje, String error,
+                                                String q, boolean inactivos, boolean todos) {
         int pageNum = (page != null && page >= 0) ? page : 0;
         int sizeNum = (size != null && size > 0) ? size : 10;
 
-        Page<ProductoCategoriaDto> pagina = productoCategoriaService.findPage(pageNum, sizeNum, q);
+        Page<ProductoCategoriaDto> pagina = productoCategoriaService.findPage(pageNum, sizeNum, q, inactivos, todos);
         long totalElements = pagina.getTotalSize();
         int startItem = totalElements == 0 ? 0 : (pagina.getPageNumber() * pagina.getSize() + 1);
         int endItem = (int) Math.min((long) (pagina.getPageNumber() + 1) * pagina.getSize(), totalElements);
@@ -110,6 +124,8 @@ public class ProductoCategoriaUiController {
         model.put("startItem", startItem);
         model.put("endItem", endItem);
         model.put("baseUrl", "/ui/categorias/list");
+        model.put("inactivos", inactivos);
+        model.put("todos", todos);
         String qLimpio = q == null ? "" : q.trim();
         model.put("q", qLimpio);
         model.put("qEncoded", URLEncoder.encode(qLimpio, StandardCharsets.UTF_8));

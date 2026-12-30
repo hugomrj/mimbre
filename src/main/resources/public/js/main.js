@@ -360,3 +360,69 @@ function cerrarModalBorrarDb() {
     const modal = document.getElementById('modalBorrarDb');
     if (modal) modal.classList.remove('active');
 }
+
+// =========================================================
+// 11. MENÚ DEL USUARIO Y CIERRE DE LA APLICACIÓN
+// =========================================================
+function cerrarMenuUsuario() {
+    const menu = document.getElementById('navbarUserMenu');
+    const avatar = document.getElementById('navbarAvatar');
+    if (menu) menu.classList.remove('open');
+    if (avatar) avatar.setAttribute('aria-expanded', 'false');
+}
+
+function cerrarAplicacion() {
+    const confirmado = window.confirm(
+        '¿Cerrar Mimbre?\n\nSe cerrará la aplicación. Si había una restauración o borrado pendiente, se aplicará al cerrar.');
+    if (!confirmado) return;
+
+    cerrarMenuUsuario();
+    const overlay = document.getElementById('appShutdownOverlay');
+    if (overlay) overlay.hidden = false;
+
+    let cerrando = false;
+    const finalizarPestana = () => {
+        if (cerrando) return;
+        cerrando = true;
+        try {
+            window.close();
+        } catch (error) {
+            // Si el navegador bloquea el cierre, se usa la página en blanco.
+        }
+        window.setTimeout(() => window.location.replace('about:blank'), 150);
+    };
+    window.setTimeout(finalizarPestana, 1200);
+
+    fetch('/api/app/cerrar', { method: 'POST', headers: { 'Accept': 'application/json' } })
+        .catch(() => {
+            // Si el servidor se cerró antes de responder, es el comportamiento esperado.
+        })
+        .finally(() => window.setTimeout(finalizarPestana, 350));
+}
+
+document.addEventListener('click', function (e) {
+    const botonCerrar = e.target.closest ? e.target.closest('#cerrarAplicacionBtn') : null;
+    if (botonCerrar) {
+        e.preventDefault();
+        cerrarAplicacion();
+        return;
+    }
+
+    const menu = document.getElementById('navbarUserMenu');
+    if (!menu) return;
+    const avatar = e.target.closest ? e.target.closest('#navbarAvatar') : null;
+    if (avatar) {
+        const abierto = menu.classList.toggle('open');
+        avatar.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+        return;
+    }
+    if (!e.target.closest || !e.target.closest('#navbarUserMenu')) {
+        cerrarMenuUsuario();
+    }
+});
+
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        cerrarMenuUsuario();
+    }
+});

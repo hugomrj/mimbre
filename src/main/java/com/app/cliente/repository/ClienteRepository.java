@@ -20,7 +20,19 @@ public interface ClienteRepository extends PageableRepository<Cliente, Long> {
 
     Page<Cliente> findAllByActivoTrue(Pageable pageable);
 
+    List<Cliente> findAllByActivoFalse();
+
+    Page<Cliente> findAllByActivoFalse(Pageable pageable);
+
     @Query(value = "SELECT * FROM cliente WHERE activo = TRUE AND (LOWER(nombre) LIKE LOWER(:q) OR LOWER(ruc_documento) LIKE LOWER(:q)) ORDER BY id DESC",
             countQuery = "SELECT COUNT(*) FROM cliente WHERE activo = TRUE AND (LOWER(nombre) LIKE LOWER(:q) OR LOWER(ruc_documento) LIKE LOWER(:q))")
     Page<Cliente> buscarPaginado(String q, Pageable pageable);
+
+    @Query(value = "SELECT * FROM cliente WHERE activo = FALSE AND (LOWER(nombre) LIKE LOWER(:q) OR LOWER(ruc_documento) LIKE LOWER(:q)) ORDER BY id DESC",
+            countQuery = "SELECT COUNT(*) FROM cliente WHERE activo = FALSE AND (LOWER(nombre) LIKE LOWER(:q) OR LOWER(ruc_documento) LIKE LOWER(:q))")
+    Page<Cliente> buscarPaginadoInactivos(String q, Pageable pageable);
+
+    @Query(value = "SELECT * FROM cliente WHERE (LOWER(nombre) LIKE LOWER(:q) OR LOWER(ruc_documento) LIKE LOWER(:q)) ORDER BY id DESC",
+            countQuery = "SELECT COUNT(*) FROM cliente WHERE (LOWER(nombre) LIKE LOWER(:q) OR LOWER(ruc_documento) LIKE LOWER(:q))")
+    Page<Cliente> buscarPaginadoTodos(String q, Pageable pageable);
 }

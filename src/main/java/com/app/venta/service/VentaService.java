@@ -171,6 +171,8 @@ public class VentaService {
                 throw new BusinessException("El precio de venta no puede ser negativo.");
             }
             detalle.setPrecioUnitario(precioUnitario);
+            detalle.setCostoUnitario(prod.getCostoActual() != null
+                    ? prod.getCostoActual() : BigDecimal.ZERO);
 
             // Descontar stock
             int cantidad = dDto.getCantidad();
@@ -240,6 +242,7 @@ public class VentaService {
         dto.setCantidad(detalle.getCantidad());
         dto.setPrecioUnitario(detalle.getPrecioUnitario());
         dto.setSubtotal(detalle.getSubtotal());
+        dto.setCostoUnitario(detalle.getCostoUnitario());
         return dto;
     }
 }

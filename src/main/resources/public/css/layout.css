@@ -127,6 +127,7 @@
 
 /* ✅ BUSCADOR: Usa border-focus al hacer clic */
 .navbar-search { position: relative; }
+.navbar-search[hidden] { display: none; }
 .navbar-search input {
     width: 200px; padding: 8px 34px 8px 32px; border-radius: 8px; border: 1px solid transparent;
     background: var(--bg-surface-hover); color: var(--text-main); font-size: 0.875rem;
@@ -171,5 +172,47 @@
     width: 32px; height: 32px; border-radius: 50%; background: var(--primary);
     display: flex; align-items: center; justify-content: center; color: var(--text-inverse); font-weight: 600;
     font-size: 0.8rem; cursor: pointer; transition: opacity 0.2s ease;
+    border: none; font-family: inherit;
 }
 .navbar-avatar:hover { opacity: 0.8; }
+
+.navbar-user-menu { position: relative; }
+.navbar-dropdown {
+    position: absolute; right: 0; top: calc(100% + 8px); min-width: 190px;
+    padding: 6px; border: 1px solid var(--border-line); border-radius: 10px;
+    background: var(--bg-app); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    display: none; z-index: 1000;
+}
+.navbar-dropdown.open { display: block; }
+.navbar-dropdown-header {
+    padding: 7px 9px 5px; font-size: 0.66rem; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--text-muted);
+}
+.navbar-dropdown-item {
+    width: 100%; display: flex; align-items: center; gap: 9px;
+    padding: 8px 9px; border: none; border-radius: 8px; background: transparent;
+    color: var(--text-main); font: inherit; font-size: 0.82rem; cursor: pointer;
+    text-align: left;
+}
+.navbar-dropdown-item:hover { background: var(--bg-surface-hover); }
+.navbar-dropdown-item--danger { color: var(--state-danger-text); }
+
+.app-shutdown-overlay {
+    position: fixed; inset: 0; z-index: 20000; padding: 24px;
+    background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+}
+.app-shutdown-overlay[hidden] { display: none; }
+.app-shutdown-card {
+    max-width: 380px; padding: 28px 32px; text-align: center;
+    background: var(--bg-app); border: 1px solid var(--border-line);
+    border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+.app-shutdown-icon {
+    width: 48px; height: 48px; margin: 0 auto 14px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--state-danger-text) 15%, transparent);
+    color: var(--state-danger-text); font-size: 1.2rem;
+}
+.app-shutdown-card h3 { margin: 0 0 8px; color: var(--text-main); font-size: 1.05rem; }
+.app-shutdown-card p { margin: 0; color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; }

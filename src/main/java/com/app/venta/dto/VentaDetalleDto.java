@@ -24,6 +24,7 @@ public class VentaDetalleDto {
     @DecimalMin(value = "0.0", message = "El precio unitario no puede ser negativo")
     private BigDecimal precioUnitario;
     private BigDecimal subtotal;
+    private BigDecimal costoUnitario;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -49,4 +50,7 @@ public class VentaDetalleDto {
     public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
 
     public String getSubtotalMiles() { return FormatoNumero.miles(subtotal); }
+
+    public BigDecimal getCostoUnitario() { return costoUnitario; }
+    public void setCostoUnitario(BigDecimal costoUnitario) { this.costoUnitario = costoUnitario; }
 }

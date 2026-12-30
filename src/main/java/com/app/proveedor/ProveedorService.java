@@ -26,10 +26,31 @@ public class ProveedorService {
     }
 
     public Page<ProveedorDto> findPage(int page, int size, String q) {
+        return findPage(page, size, q, false);
+    }
+
+    public Page<ProveedorDto> findPage(int page, int size, String q, boolean inactivos) {
+        return findPage(page, size, q, inactivos, false);
+    }
+
+    public Page<ProveedorDto> findPage(int page, int size, String q, boolean inactivos, boolean todos) {
         Pageable pageable = Pageable.from(page, size);
-        Page<Proveedor> entityPage = (q == null || q.trim().isEmpty())
-                ? proveedorRepository.findAllByActivoTrue(pageable)
-                : proveedorRepository.buscarPaginado("%" + q.trim() + "%", pageable);
+        boolean sinFiltro = q == null || q.trim().isEmpty();
+        String patron = sinFiltro ? null : "%" + q.trim() + "%";
+        Page<Proveedor> entityPage;
+        if (todos) {
+            entityPage = sinFiltro
+                    ? proveedorRepository.findAll(pageable)
+                    : proveedorRepository.buscarPaginadoTodos(patron, pageable);
+        } else if (inactivos) {
+            entityPage = sinFiltro
+                    ? proveedorRepository.findAllByActivoFalse(pageable)
+                    : proveedorRepository.buscarPaginadoInactivos(patron, pageable);
+        } else {
+            entityPage = sinFiltro
+                    ? proveedorRepository.findAllByActivoTrue(pageable)
+                    : proveedorRepository.buscarPaginado(patron, pageable);
+        }
         return entityPage.map(this::mapToDto);
     }
 
@@ -69,7 +90,11 @@ public class ProveedorService {
         Proveedor proveedor = mapToEntity(dto);
         proveedor.setId(id);
         validarRucUnico(proveedor.getRuc(), id);
-        proveedorRepository.findById(id).ifPresent(actual -> proveedor.setActivo(actual.isActivo()));
+        proveedorRepository.findById(id).ifPresent(actual -> {
+            if (dto.getActivo() == null) {
+                proveedor.setActivo(actual.isActivo());
+            }
+        });
         Proveedor updated = proveedorRepository.update(proveedor);
         return Optional.of(mapToDto(updated));
     }
@@ -102,6 +127,7 @@ public class ProveedorService {
         dto.setTelefono(proveedor.getTelefono());
         dto.setEmail(proveedor.getEmail());
         dto.setDireccion(proveedor.getDireccion());
+        dto.setActivo(proveedor.isActivo());
         return dto;
     }
 
@@ -117,6 +143,9 @@ public class ProveedorService {
         proveedor.setEmail(normalizar(dto.getEmail()));
         proveedor.setTelefono(dto.getTelefono());
         proveedor.setDireccion(dto.getDireccion());
+        if (dto.getActivo() != null) {
+            proveedor.setActivo(dto.getActivo());
+        }
         return proveedor;
     }
 

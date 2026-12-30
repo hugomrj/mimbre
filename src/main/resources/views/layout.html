@@ -29,7 +29,7 @@
     <script src="/vendor/vanilla-select/vanilla-select.js"></script>
 
     <!-- ✅ 3. Core: Lógica global (Tema, Paleta, Navegación) -->
-    <script src="/js/main.js?v=20261217"></script>
+    <script src="/js/main.js?v=20261230"></script>
 
     <!-- ✅ 4. Bootstrap: Arranque de la app (SIEMPRE AL FINAL) -->
     <script src="/js/app.js?v=20261217"></script>
@@ -169,7 +169,7 @@
             </div>
 
             <div class="navbar-actions">
-                <div class="navbar-search">
+                <div class="navbar-search" id="navbarSearchBox">
                     <i class="fas fa-search"></i>
                     <input type="text" id="globalSearch" placeholder="Buscar en esta tabla...">
                     <button type="button" id="globalSearchClear" class="navbar-search-clear" aria-label="Limpiar búsqueda" hidden>
@@ -181,7 +181,18 @@
                    title="Alertas">
                     <i class="fas fa-bell"></i>
                 </a>
-                <div class="navbar-avatar">A</div>
+                <div class="navbar-user-menu" id="navbarUserMenuContainer">
+                    <button type="button" class="navbar-avatar" id="navbarAvatar"
+                            aria-haspopup="true" aria-expanded="false" aria-label="Menú de usuario">A</button>
+                    <div class="navbar-dropdown" id="navbarUserMenu" role="menu">
+                        <div class="navbar-dropdown-header">Sesión local</div>
+                        <button type="button" class="navbar-dropdown-item navbar-dropdown-item--danger"
+                                id="cerrarAplicacionBtn" role="menuitem">
+                            <i class="fas fa-power-off"></i>
+                            <span>Cerrar aplicación</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -196,6 +207,14 @@
 
 <div id="toastContainer" class="toast-container"></div>
 
+<div class="app-shutdown-overlay" id="appShutdownOverlay" hidden>
+    <div class="app-shutdown-card">
+        <div class="app-shutdown-icon"><i class="fas fa-power-off"></i></div>
+        <h3>Mimbre se está cerrando</h3>
+        <p>Ya podés cerrar esta pestaña. Para volver a usarlo, abrí Mimbre de nuevo.</p>
+    </div>
+</div>
+
 <!-- ✅ Fragmentos de Modales -->
 {% include "/fragments/modal-confirmacion.html" %}
 {% include "/fragments/modal-paleta.html" %}
@@ -203,6 +222,14 @@
 
 <!-- ✅ EL SCRIPT QUE FALTABA (Magia para el título) -->
 <script>
+    function actualizarBuscadorGlobal() {
+        const buscador = document.getElementById('navbarSearchBox');
+        if (!buscador) return;
+        buscador.hidden = !!document.querySelector('[data-hide-search="true"]');
+    }
+
+    actualizarBuscadorGlobal();
+
     document.body.addEventListener('htmx:afterSwap', function(evt) {
         let newTitle = evt.detail.target.querySelector('[data-page-title]');
         if (newTitle) {
@@ -210,7 +237,10 @@
             document.getElementById('navbarTitle').innerText = titleText;
             document.title = titleText + ' - Mimbre'; // También actualiza la pestaña del navegador
         }
+        actualizarBuscadorGlobal();
     });
+
+    document.body.addEventListener('htmx:historyRestore', actualizarBuscadorGlobal);
 </script>
 
 </body>

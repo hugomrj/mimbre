@@ -40,6 +40,9 @@ Desde `http://localhost:8000/ui/configuracion` se pueden crear backups y:
 Antes de reemplazar la base se guarda una copia previa
 `database-pre-restauracion-*.mv.db` en `~/.mimbre/backups/`.
 
+Para cerrar Mimbre de forma ordenada, usá el avatar **A** de la barra superior →
+**Cerrar aplicación**.
+
 ## Comandos de Uso
 
 Para gestionar el ciclo de vida de la aplicación, utiliza los siguientes comandos en la terminal (desde la raíz del proyecto):

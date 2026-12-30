@@ -158,7 +158,7 @@ public class ReporteService {
         ReporteDto r = base("ventas-producto", "Ventas por producto",
                 "Unidades, ingresos y margen estimado por producto");
         r.setMostrarFechas(true);
-        r.setColumnas(List.of("Producto", "Unidades", "Ingresos", "Costo actual", "Margen"));
+        r.setColumnas(List.of("Producto", "Unidades", "Ingresos", "Costo de venta", "Margen"));
         BigDecimal ingresos = BigDecimal.ZERO;
         BigDecimal costo = BigDecimal.ZERO;
         long unidades = 0;
@@ -394,7 +394,8 @@ public class ReporteService {
                         .filter(v -> enRango(v.getFecha(), desde, hasta))
                         .toList(), productos);
 
-        ReporteDto r = base("margen", "Margen estimado", "Ingresos menos costo actual de los productos vendidos");
+        ReporteDto r = base("margen", "Margen estimado",
+                "Ingresos menos costo registrado al momento de la venta");
         r.setMostrarFechas(true);
         r.setColumnas(List.of("Producto", "Ingresos", "Costo", "Margen", "Margen %"));
         BigDecimal ingresos = BigDecimal.ZERO;
@@ -427,7 +428,10 @@ public class ReporteService {
                 int cantidad = d.getCantidad() == null ? 0 : d.getCantidad();
                 a.unidades += cantidad;
                 a.ingresos = a.ingresos.add(nz(d.getSubtotal()));
-                BigDecimal costoUnitario = p == null ? BigDecimal.ZERO : nz(p.getCostoActual());
+                BigDecimal costoUnitario = d.getCostoUnitario();
+                if (costoUnitario == null) {
+                    costoUnitario = p == null ? BigDecimal.ZERO : nz(p.getCostoActual());
+                }
                 a.costo = a.costo.add(costoUnitario.multiply(BigDecimal.valueOf(cantidad)));
             }
         }

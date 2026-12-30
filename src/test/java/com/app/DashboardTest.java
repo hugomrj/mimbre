@@ -24,6 +24,7 @@ import java.time.YearMonth;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @MicronautTest(transactional = false, propertySources = "classpath:application-test.properties")
@@ -63,9 +64,10 @@ class DashboardTest {
         VentaDto ventaActual = venta(sinCosto.getId(), 2, actual);
         ventaService.registrarVenta(ventaActual);
 
-        DashboardDto dashboard = dashboardApiController.getDashboardData();
+        DashboardDto dashboard = dashboardApiController.getDashboardData(null);
 
         assertEquals(1, dashboard.getProductosSinCostoCount());
+        assertEquals(1, dashboard.getProductosVendidosSinCosto());
         assertEquals(0, new BigDecimal("200").compareTo(dashboard.getTotalVentasMes()));
         assertEquals(0, new BigDecimal("100").compareTo(dashboard.getTotalVentasMesAnterior()));
         assertEquals(List.of("Efectivo"), dashboard.getMediosPagoLabels());
@@ -83,6 +85,44 @@ class DashboardTest {
         assertEquals("Dashboard con costo", dashboard.getReposicionSugerida().get(0).getNombre());
         assertEquals("09:00–11:00", dashboard.getMejorFranjaHoraria());
         assertNotNull(dashboard.getMejorDiaSemana());
+
+        DashboardDto noviembre = dashboardApiController.getDashboardData(
+                mesActual.minusMonths(1).toString());
+        assertEquals(mesActual.minusMonths(1).toString(), noviembre.getMesSeleccionado());
+        assertFalse(noviembre.isEsMesActual());
+        assertEquals(0, new BigDecimal("100").compareTo(noviembre.getTotalVentasMes()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(noviembre.getTotalVentasMesAnterior()));
+    }
+
+    @Test
+    void usaElCostoDeLaVentaYConservaElHistorialDeUnProductoInactivo() {
+        ProductoCategoria categoria = productoCategoriaRepository.save(
+                new ProductoCategoria("Historial", "Categoría histórica"));
+        ProductoDto producto = crearProducto(categoria, "Producto histórico", "SKU-HIST-1",
+                new BigDecimal("50"), 10);
+        YearMonth mesViejo = YearMonth.now().minusMonths(2);
+        ventaService.registrarVenta(venta(producto.getId(), 2,
+                mesViejo.atDay(10).atTime(10, 0)));
+
+        ProductoDto actual = productoService.findById(producto.getId()).orElseThrow();
+        ProductoFormDto cambio = new ProductoFormDto(actual.getNombre(), actual.getSku(),
+                actual.getPrecioVenta(), actual.getStock(), actual.getCategoria());
+        cambio.setCategoriaId(actual.getCategoriaId());
+        cambio.setPrecioCompra(new BigDecimal("80"));
+        cambio.setCostoActual(new BigDecimal("80"));
+        productoService.update(producto.getId(), cambio);
+
+        DashboardDto dashboard = dashboardApiController.getDashboardData(mesViejo.toString());
+        assertEquals(0, new BigDecimal("200").compareTo(dashboard.getTotalVentasMes()));
+        assertEquals(0, new BigDecimal("100").compareTo(dashboard.getGananciaEstimadaMes()));
+        assertEquals(List.of("Historial"), dashboard.getCategoriasLabels());
+        assertEquals("Producto histórico", dashboard.getTopProductosLabels().get(0));
+
+        productoService.delete(producto.getId());
+        DashboardDto inactivo = dashboardApiController.getDashboardData(mesViejo.toString());
+        assertEquals(0, new BigDecimal("100").compareTo(inactivo.getGananciaEstimadaMes()));
+        assertEquals(List.of("Historial"), inactivo.getCategoriasLabels());
+        assertEquals("Producto histórico", inactivo.getTopProductosLabels().get(0));
     }
 
     private ProductoDto crearProducto(ProductoCategoria categoria, String nombre,

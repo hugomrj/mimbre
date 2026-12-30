@@ -30,6 +30,8 @@ import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
@@ -46,6 +48,7 @@ public class BackupService {
     private static final Logger LOG = LoggerFactory.getLogger(BackupService.class);
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final Pattern SELLO_BACKUP = Pattern.compile("(\\d{8}-\\d{6})");
     private static final long MAX_IMPORT_BYTES = 200L * 1024L * 1024L;
 
     private final DataSource dataSource;
@@ -120,7 +123,11 @@ public class BackupService {
             return archivos
                     .filter(p -> p.getFileName().toString().startsWith("database-"))
                     .filter(BackupService::esBackup)
-                    .sorted(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed())
+                    .sorted((a, b) -> {
+                        int porFecha = fechaBackup(b).compareTo(fechaBackup(a));
+                        if (porFecha != 0) return porFecha;
+                        return b.getFileName().toString().compareTo(a.getFileName().toString());
+                    })
                     .map(this::toDto)
                     .toList();
         } catch (IOException e) {
@@ -335,24 +342,7 @@ public class BackupService {
 
     private BackupDto toDto(Path archivo) {
         String nombre = archivo.getFileName().toString();
-        LocalDateTime fecha = LocalDateTime.now();
-        try {
-            String sello = nombre.replace("database-", "");
-            if (sello.endsWith(".mv.db")) {
-                sello = sello.substring(0, sello.length() - ".mv.db".length());
-            } else if (sello.endsWith(".zip")) {
-                sello = sello.substring(0, sello.length() - ".zip".length());
-            }
-            fecha = LocalDateTime.parse(sello, STAMP);
-        } catch (Exception ignored) {
-            try {
-                fecha = LocalDateTime.ofInstant(
-                        Instant.ofEpochMilli(Files.getLastModifiedTime(archivo).toMillis()),
-                        ZoneId.systemDefault());
-            } catch (IOException ignored2) {
-                // deja la fecha actual
-            }
-        }
+        LocalDateTime fecha = fechaBackup(archivo);
         String tamano;
         try {
             long bytes = Files.size(archivo);
@@ -361,6 +351,24 @@ public class BackupService {
             tamano = "-";
         }
         return new BackupDto(nombre, fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")), tamano);
+    }
+
+    private LocalDateTime fechaBackup(Path archivo) {
+        Matcher matcher = SELLO_BACKUP.matcher(archivo.getFileName().toString());
+        if (matcher.find()) {
+            try {
+                return LocalDateTime.parse(matcher.group(1), STAMP);
+            } catch (Exception ignored) {
+                // Si el nombre no trae una fecha válida, se usa la fecha del archivo.
+            }
+        }
+        try {
+            return LocalDateTime.ofInstant(
+                    Instant.ofEpochMilli(Files.getLastModifiedTime(archivo).toMillis()),
+                    ZoneId.systemDefault());
+        } catch (IOException e) {
+            return LocalDateTime.now();
+        }
     }
 
     private boolean existeBackupDeHoy() {

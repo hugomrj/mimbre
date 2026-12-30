@@ -42,6 +42,8 @@ public class ProductoFormDto {
     @Min(value = 0, message = "El stock mínimo no puede ser negativo")
     private Integer stockMinimo;
 
+    private Boolean activo;
+
     public ProductoFormDto() {
     }
 
@@ -86,4 +88,7 @@ public class ProductoFormDto {
 
     public String getCategoria() { return categoria; }
     public void setCategoria(String categoria) { this.categoria = categoria; }
+
+    public Boolean getActivo() { return activo; }
+    public void setActivo(Boolean activo) { this.activo = activo; }
 }

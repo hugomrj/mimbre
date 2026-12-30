@@ -9,7 +9,18 @@
 
     <div class="toolbar">
         <div class="toolbar-filters">
-            <button class="filter-chip active" onclick="setFilter(this)">Todos <span class="count">{{ totalElements | default(0) }}</span></button>
+            <button class="filter-chip {% if todos %}active{% endif %}"
+                    hx-get="/ui/clientes/list?todos=true" hx-target="#id-main" hx-select="#id-main" hx-push-url="true">
+                Todos {% if todos %}<span class="count">{{ totalElements | default(0) }}</span>{% endif %}
+            </button>
+            <button class="filter-chip {% if not inactivos and not todos %}active{% endif %}"
+                    hx-get="/ui/clientes/list" hx-target="#id-main" hx-select="#id-main" hx-push-url="true">
+                Activos {% if not inactivos and not todos %}<span class="count">{{ totalElements | default(0) }}</span>{% endif %}
+            </button>
+            <button class="filter-chip {% if inactivos %}active{% endif %}"
+                    hx-get="/ui/clientes/list?inactivos=true" hx-target="#id-main" hx-select="#id-main" hx-push-url="true">
+                Inactivos {% if inactivos %}<span class="count">{{ totalElements | default(0) }}</span>{% endif %}
+            </button>
         </div>
         <div class="toolbar-right">
             {% include "/fragments/page-size-select.html" %}

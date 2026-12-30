@@ -15,8 +15,10 @@ import com.app.venta.dto.VentaDto;
 import com.app.venta.model.VentaPago;
 import com.app.venta.repository.VentaPagoRepository;
 import com.app.venta.service.VentaService;
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Get;
+import io.micronaut.http.annotation.QueryValue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,6 +45,10 @@ public class DashboardApiController {
     private static final Logger LOG = LoggerFactory.getLogger(DashboardApiController.class);
     private static final DateTimeFormatter DIA_MES = DateTimeFormatter.ofPattern("dd/MM");
     private static final DateTimeFormatter MES_ANIO = DateTimeFormatter.ofPattern("MM/yyyy");
+    private static final String[] MESES = {
+            "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+            "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    };
     private static final int DIAS_VENTANA_REPOSICION = 30;
     private static final int DIAS_COBERTURA_ALERTA = 7;
 
@@ -71,19 +77,24 @@ public class DashboardApiController {
     }
 
     @Get
-    public DashboardDto getDashboardData() {
+    public DashboardDto getDashboardData(@Nullable @QueryValue("mes") String mes) {
         DashboardDto dto = new DashboardDto();
 
         LocalDateTime ahora = LocalDateTime.now();
         LocalDate hoy = ahora.toLocalDate();
-        YearMonth mesActual = YearMonth.from(ahora);
-        YearMonth mesAnterior = mesActual.minusMonths(1);
+        YearMonth mesSeleccionado = parseMes(mes);
+        if (mesSeleccionado == null) {
+            mesSeleccionado = YearMonth.from(ahora);
+        }
+        boolean esMesActual = mesSeleccionado.equals(YearMonth.from(ahora));
+        YearMonth mesAnterior = mesSeleccionado.minusMonths(1);
 
         List<VentaDto> ventas = ventaService.findAllConDetalles();
         List<CompraDto> compras = compraService.findAll();
-        List<ProductoDto> productos = productoService.findAll();
+        List<ProductoDto> productosActivos = productoService.findAll();
+        List<ProductoDto> productosTodos = productoService.findAllIncluyendoInactivos();
 
-        Map<Long, ProductoDto> productoPorId = productos.stream()
+        Map<Long, ProductoDto> productoPorId = productosTodos.stream()
                 .filter(p -> p.getId() != null)
                 .collect(Collectors.toMap(ProductoDto::getId, p -> p, (a, b) -> a));
 
@@ -112,11 +123,13 @@ public class DashboardApiController {
         int facturasTodas = 0;
         int facturasMes = 0;
         Set<Long> ventasMesIds = new HashSet<>();
+        Set<Long> productosVendidosSinCosto = new HashSet<>();
 
         Map<LocalDate, BigDecimal> ventasPorDia = new HashMap<>();
         Map<String, BigDecimal> ventasPorCategoria = new HashMap<>();
-        Map<String, Integer> cantidadesPorProducto = new HashMap<>();
-        Map<String, BigDecimal> montosPorProducto = new HashMap<>();
+        Map<Long, Integer> cantidadesPorProducto = new HashMap<>();
+        Map<Long, BigDecimal> montosPorProducto = new HashMap<>();
+        Map<Long, String> nombresPorProducto = new HashMap<>();
         Map<String, BigDecimal> ventasPorCondicion = new LinkedHashMap<>();
         Map<DayOfWeek, BigDecimal> ventasPorDiaSemana = new HashMap<>();
         Map<Integer, BigDecimal> ventasPorHora = new HashMap<>();
@@ -142,7 +155,7 @@ public class DashboardApiController {
                 }
             }
 
-            if (fecha == null || !YearMonth.from(fecha).equals(mesActual)) {
+            if (fecha == null || !YearMonth.from(fecha).equals(mesSeleccionado)) {
                 continue;
             }
 
@@ -168,11 +181,19 @@ public class DashboardApiController {
 
                 String nombre = detalle.getProductoNombre() != null ? detalle.getProductoNombre() : "Producto";
                 int cantidad = detalle.getCantidad() != null ? detalle.getCantidad() : 0;
-                cantidadesPorProducto.merge(nombre, cantidad, Integer::sum);
-                montosPorProducto.merge(nombre, subtotal, BigDecimal::add);
+                Long productoId = detalle.getProductoId();
+                if (productoId != null) {
+                    nombresPorProducto.putIfAbsent(productoId,
+                            producto != null ? producto.getNombre() : nombre);
+                    cantidadesPorProducto.merge(productoId, cantidad, Integer::sum);
+                    montosPorProducto.merge(productoId, subtotal, BigDecimal::add);
+                }
 
-                if (producto != null && cantidad > 0) {
-                    BigDecimal costo = producto.getCostoActual() != null ? producto.getCostoActual() : BigDecimal.ZERO;
+                if (cantidad > 0) {
+                    BigDecimal costo = costoUnitario(detalle, producto);
+                    if (costo.signum() <= 0 && productoId != null) {
+                        productosVendidosSinCosto.add(productoId);
+                    }
                     BigDecimal precio = detalle.getPrecioUnitario() != null ? detalle.getPrecioUnitario() : BigDecimal.ZERO;
                     gananciaMes = gananciaMes.add(
                             precio.subtract(costo).multiply(BigDecimal.valueOf(cantidad)));
@@ -236,8 +257,9 @@ public class DashboardApiController {
         // Últimos 14 días, incluyendo días sin ventas.
         List<String> fechasVentas = new ArrayList<>();
         List<BigDecimal> montosVentas = new ArrayList<>();
+        LocalDate finVentana14 = esMesActual ? hoy : mesSeleccionado.atEndOfMonth();
         for (int i = 13; i >= 0; i--) {
-            LocalDate dia = hoy.minusDays(i);
+            LocalDate dia = finVentana14.minusDays(i);
             fechasVentas.add(dia.format(DIA_MES));
             montosVentas.add(ventasPorDia.getOrDefault(dia, BigDecimal.ZERO));
         }
@@ -257,11 +279,13 @@ public class DashboardApiController {
         dto.setCategoriasMontos(categorias.stream().map(Map.Entry::getValue).toList());
 
         // Top 5 productos por importe vendido en el mes.
-        List<Map.Entry<String, BigDecimal>> topProductos = montosPorProducto.entrySet().stream()
-                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+        List<Map.Entry<Long, BigDecimal>> topProductos = montosPorProducto.entrySet().stream()
+                .sorted(Map.Entry.<Long, BigDecimal>comparingByValue().reversed())
                 .limit(5)
                 .toList();
-        dto.setTopProductosLabels(topProductos.stream().map(Map.Entry::getKey).toList());
+        dto.setTopProductosLabels(topProductos.stream()
+                .map(e -> nombresPorProducto.getOrDefault(e.getKey(), "Producto"))
+                .toList());
         dto.setTopProductosCantidades(topProductos.stream()
                 .map(e -> cantidadesPorProducto.getOrDefault(e.getKey(), 0))
                 .toList());
@@ -291,8 +315,8 @@ public class DashboardApiController {
                     }
                     ProductoDto producto = productoPorId.get(detalle.getProductoId());
                     int cantidad = detalle.getCantidad() != null ? detalle.getCantidad() : 0;
-                    if (producto != null && cantidad > 0) {
-                        BigDecimal costo = producto.getCostoActual() != null ? producto.getCostoActual() : BigDecimal.ZERO;
+                    if (cantidad > 0) {
+                        BigDecimal costo = costoUnitario(detalle, producto);
                         BigDecimal precio = detalle.getPrecioUnitario() != null ? detalle.getPrecioUnitario() : BigDecimal.ZERO;
                         gananciaVenta = gananciaVenta.add(
                                 precio.subtract(costo).multiply(BigDecimal.valueOf(cantidad)));
@@ -308,7 +332,7 @@ public class DashboardApiController {
             BigDecimal monto = compra.getMontoTotal() != null ? compra.getMontoTotal() : BigDecimal.ZERO;
             YearMonth ym = YearMonth.from(compra.getFecha());
             comprasPorMesMap.merge(ym, monto, BigDecimal::add);
-            if (ym.equals(mesActual)) {
+            if (ym.equals(mesSeleccionado)) {
                 totalComprasMes = totalComprasMes.add(monto);
             }
         }
@@ -319,7 +343,7 @@ public class DashboardApiController {
         List<BigDecimal> comprasPorMes = new ArrayList<>();
         List<BigDecimal> gananciasPorMes = new ArrayList<>();
         for (int i = 5; i >= 0; i--) {
-            YearMonth ym = mesActual.minusMonths(i);
+            YearMonth ym = mesSeleccionado.minusMonths(i);
             mesesLabels.add(ym.format(MES_ANIO));
             ventasPorMes.add(ventasPorMesMap.getOrDefault(ym, BigDecimal.ZERO));
             comprasPorMes.add(comprasPorMesMap.getOrDefault(ym, BigDecimal.ZERO));
@@ -334,7 +358,7 @@ public class DashboardApiController {
         List<ProductoDto> productosSinMovimientoLista = new ArrayList<>();
         int productosSinMovimiento = 0;
         BigDecimal valorStockDormido = BigDecimal.ZERO;
-        for (ProductoDto producto : productos) {
+        for (ProductoDto producto : productosActivos) {
             int stock = producto.getStock() != null ? producto.getStock() : 0;
             BigDecimal costo = producto.getCostoActual() != null ? producto.getCostoActual() : BigDecimal.ZERO;
             if (costo.signum() <= 0) {
@@ -405,11 +429,12 @@ public class DashboardApiController {
         dto.setValorInventario(valorInventario);
         dto.setFacturasEmitidasCount(facturasTodas);
         dto.setFacturasMesCount(facturasMes);
-        dto.setTotalProductosCount(productos.size());
+        dto.setTotalProductosCount(productosActivos.size());
         dto.setTotalClientesCount(clienteService.findAll().size());
         dto.setTotalProveedoresCount(proveedorService.findAll().size());
         dto.setProductosBajoStockCount(productosBajoStock.size());
         dto.setProductosSinCostoCount(productosSinCosto);
+        dto.setProductosVendidosSinCosto(productosVendidosSinCosto.size());
         dto.setFechasVentas(fechasVentas);
         dto.setMontosVentas(montosVentas);
         dto.setMesesLabels(mesesLabels);
@@ -424,11 +449,40 @@ public class DashboardApiController {
         dto.setProductosSinMovimientoNombres(productosSinMovimientoNombres);
         dto.setMejorDiaSemana(mejorDiaSemana);
         dto.setMejorFranjaHoraria(mejorFranjaHoraria);
+        dto.setMesSeleccionado(mesSeleccionado.toString());
+        dto.setMesLabel(nombreMes(mesSeleccionado));
+        dto.setEsMesActual(esMesActual);
 
-        LOG.info("Dashboard: ventas mes {}, hoy {}, compras mes {}, facturas {}, bajo stock {}",
-                totalVentasMes, totalVentasHoy, totalComprasMes, facturasMes, productosBajoStock.size());
+        LOG.info("Dashboard [{}]: ventas mes {}, hoy {}, compras mes {}, facturas {}, bajo stock {}",
+                mesSeleccionado, totalVentasMes, totalVentasHoy, totalComprasMes, facturasMes,
+                productosBajoStock.size());
 
         return dto;
+    }
+
+    private static YearMonth parseMes(String mes) {
+        if (mes == null || mes.isBlank()) {
+            return null;
+        }
+        try {
+            return YearMonth.parse(mes.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String nombreMes(YearMonth mes) {
+        return MESES[mes.getMonthValue() - 1] + " " + mes.getYear();
+    }
+
+    private static BigDecimal costoUnitario(VentaDetalleDto detalle, ProductoDto producto) {
+        if (detalle.getCostoUnitario() != null) {
+            return detalle.getCostoUnitario();
+        }
+        if (producto != null && producto.getCostoActual() != null) {
+            return producto.getCostoActual();
+        }
+        return BigDecimal.ZERO;
     }
 
     private String nombreDia(DayOfWeek dia) {

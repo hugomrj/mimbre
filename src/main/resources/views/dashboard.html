@@ -5,7 +5,19 @@
     <h1 class="navbar-title" id="navbarTitle" hx-swap-oob="true">Panel</h1>
 </div>
 
-<div data-page-title="Panel" style="display:none;"></div>
+<div data-page-title="Panel" data-hide-search="true" style="display:none;"></div>
+
+<div class="dashboard-period">
+    <button type="button" class="btn-ghost" id="mesAnteriorBtn" title="Mes anterior">
+        <i class="fas fa-chevron-left"></i>
+    </button>
+    <input type="month" id="mesDashboard" class="form-control" aria-label="Mes a mostrar">
+    <button type="button" class="btn-ghost" id="mesSiguienteBtn" title="Mes siguiente">
+        <i class="fas fa-chevron-right"></i>
+    </button>
+    <button type="button" class="btn-ghost" id="mesActualBtn">Mes actual</button>
+    <span class="dashboard-period-label">Mostrando <strong id="dashboardMesLabel">—</strong></span>
+</div>
 
 <!-- KPIs -->
 <div class="kpi-grid kpi-grid--compact">
@@ -16,7 +28,7 @@
         </div>
         <div class="kpi-value" id="kpiVentasMes">0</div>
         <div class="kpi-label">Ventas del mes</div>
-        <div class="kpi-subline">Hoy <strong id="kpiVentasHoySub">0</strong></div>
+        <div class="kpi-subline" id="kpiVentasSubline">Hoy <strong id="kpiVentasHoySub">0</strong></div>
     </div>
 
     <div class="kpi-card">
@@ -27,6 +39,7 @@
         <div class="kpi-value" id="kpiGanancia">0</div>
         <div class="kpi-label">Ganancia del mes</div>
         <div class="kpi-subline">Margen <strong id="margenMes">—</strong></div>
+        <div class="kpi-subline kpi-subline--aviso" id="kpiSinCostoAviso" hidden></div>
     </div>
 
     <div class="kpi-card">
@@ -52,10 +65,10 @@
 
 <div class="dashboard-inline-stats">
     <span>Compras del mes: <strong id="statComprasMes">0</strong></span>
-    <span>Valor inventario: <strong id="statInventario">0</strong></span>
-    <span>Productos: <strong id="statProductos">0</strong></span>
-    <span>Clientes: <strong id="statClientes">0</strong></span>
-    <span>Proveedores: <strong id="statProveedores">0</strong></span>
+    <span>Inventario activo: <strong id="statInventario">0</strong></span>
+    <span>Productos activos: <strong id="statProductos">0</strong></span>
+    <span>Clientes activos: <strong id="statClientes">0</strong></span>
+    <span>Proveedores activos: <strong id="statProveedores">0</strong></span>
 </div>
 
 <div class="dashboard-insights" id="dashboardInsights" style="display: none;">
@@ -138,6 +151,15 @@
         const esc = (texto) => String(texto == null ? '' : texto).replace(/[&<>"']/g, c => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[c]));
+        const ahoraCliente = new Date();
+        const mesActualCliente = `${ahoraCliente.getFullYear()}-${String(ahoraCliente.getMonth() + 1).padStart(2, '0')}`;
+        let mesSeleccionado = new URLSearchParams(window.location.search).get('mes') || '';
+
+        const sumarMes = (mes, delta) => {
+            const [anio, numeroMes] = mes.split('-').map(Number);
+            const fecha = new Date(anio, numeroMes - 1 + delta, 1);
+            return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`;
+        };
 
         const normalizarColor = (valor, fallback) => {
             if (!valor) return fallback;
@@ -482,11 +504,30 @@
             }).join('');
         }
 
-        function cargarDashboard() {
+        function cargarDashboard(mes) {
             resolverColores();
-            fetch('/api/dashboard')
+            const consulta = mes ? `?mes=${encodeURIComponent(mes)}` : '';
+            fetch('/api/dashboard' + consulta)
                 .then(res => res.json())
                 .then(data => {
+                mesSeleccionado = data.mesSeleccionado || mes || mesActualCliente;
+                const inputMes = document.getElementById('mesDashboard');
+                if (inputMes) {
+                    inputMes.value = mesSeleccionado;
+                    inputMes.max = mesActualCliente;
+                }
+                const etiquetaMes = document.getElementById('dashboardMesLabel');
+                if (etiquetaMes) etiquetaMes.textContent = data.mesLabel || mesSeleccionado;
+                const btnSiguiente = document.getElementById('mesSiguienteBtn');
+                if (btnSiguiente) btnSiguiente.disabled = mesSeleccionado >= mesActualCliente;
+                const urlActual = new URL(window.location.href);
+                if (mesSeleccionado === mesActualCliente) {
+                    urlActual.searchParams.delete('mes');
+                } else {
+                    urlActual.searchParams.set('mes', mesSeleccionado);
+                }
+                window.history.replaceState({}, '', urlActual);
+
                 const montos = data.montosVentas || [];
                 const total = montos.reduce((acc, v) => acc + Number(v || 0), 0);
                 const mitad = Math.floor(montos.length / 2);
@@ -515,16 +556,37 @@
 
                 const variacionMesEl = document.getElementById('variacionMes');
                 if (variacionMesEl) {
-                    if (ventasAnterior > 0) {
+                    if (ventasMes > 0 && ventasAnterior > 0) {
                         const variacionMes = ((ventasMes - ventasAnterior) / ventasAnterior) * 100;
                         const signo = variacionMes >= 0 ? '+' : '';
                         variacionMesEl.textContent = `${signo}${variacionMes.toFixed(0)}% vs mes ant.`;
                         variacionMesEl.className = 'kpi-badge ' + (variacionMes >= 0 ? 'kpi-badge-success' : 'kpi-badge-warning');
                         variacionMesEl.title = `Mes anterior: ${fmt(ventasAnterior)}`;
-                    } else {
-                        variacionMesEl.textContent = 'Mes';
+                    } else if (ventasMes > 0) {
+                        variacionMesEl.textContent = 'Sin comparación';
                         variacionMesEl.className = 'kpi-badge kpi-badge-primary';
+                        variacionMesEl.title = 'El mes anterior no tuvo ventas';
+                    } else {
+                        variacionMesEl.textContent = 'Sin ventas';
+                        variacionMesEl.className = 'kpi-badge kpi-badge-primary';
+                        variacionMesEl.title = `Mes anterior: ${fmt(ventasAnterior)}`;
                     }
+                }
+
+                const sublineaVentas = document.getElementById('kpiVentasSubline');
+                if (sublineaVentas) {
+                    sublineaVentas.innerHTML = data.esMesActual
+                            ? `Hoy <strong>${fmt(data.totalVentasHoy)}</strong> · Mes anterior <strong>${fmt(data.totalVentasMesAnterior)}</strong>`
+                            : `Mes anterior <strong>${fmt(data.totalVentasMesAnterior)}</strong>`;
+                }
+
+                const sinCosto = Number(data.productosVendidosSinCosto || 0);
+                const avisoSinCosto = document.getElementById('kpiSinCostoAviso');
+                if (avisoSinCosto) {
+                    avisoSinCosto.hidden = sinCosto <= 0;
+                    avisoSinCosto.textContent = sinCosto > 0
+                            ? `Estimada: ${sinCosto} ${sinCosto === 1 ? 'producto vendido' : 'productos vendidos'} sin costo`
+                            : '';
                 }
 
                 const mejorDia = data.mejorDiaSemana || '';
@@ -557,14 +619,41 @@
         window.__dashboardActualizarColores = function () {
             if (document.readyState !== 'complete' || !document.getElementById('chartVentasDia')) return;
             window.clearTimeout(timerColores);
-            timerColores = window.setTimeout(() => cargarDashboard(), 50);
+            timerColores = window.setTimeout(() => cargarDashboard(mesSeleccionado || null), 50);
         };
         document.addEventListener('mimbre:colores-cambiados', window.__dashboardActualizarColores);
 
+        const inputMes = document.getElementById('mesDashboard');
+        if (inputMes) {
+            inputMes.max = mesActualCliente;
+            inputMes.addEventListener('change', () => {
+                if (inputMes.value) cargarDashboard(inputMes.value);
+            });
+        }
+        const btnAnterior = document.getElementById('mesAnteriorBtn');
+        if (btnAnterior) {
+            btnAnterior.addEventListener('click', () => {
+                if (mesSeleccionado) cargarDashboard(sumarMes(mesSeleccionado, -1));
+            });
+        }
+        const btnSiguiente = document.getElementById('mesSiguienteBtn');
+        if (btnSiguiente) {
+            btnSiguiente.addEventListener('click', () => {
+                if (mesSeleccionado && mesSeleccionado < mesActualCliente) {
+                    cargarDashboard(sumarMes(mesSeleccionado, 1));
+                }
+            });
+        }
+        const btnActual = document.getElementById('mesActualBtn');
+        if (btnActual) {
+            btnActual.addEventListener('click', () => cargarDashboard(mesActualCliente));
+        }
+
+        const cargarInicial = () => cargarDashboard(mesSeleccionado || null);
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', cargarDashboard, { once: true });
+            document.addEventListener('DOMContentLoaded', cargarInicial, { once: true });
         } else {
-            cargarDashboard();
+            cargarInicial();
         }
     })();
 </script>

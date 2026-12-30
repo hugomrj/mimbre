@@ -58,10 +58,32 @@ public class ProductoService {
     }
 
     public Page<ProductoDto> findPage(int page, int size, String q) {
+        return findPage(page, size, q, false);
+    }
+
+    public Page<ProductoDto> findPage(int page, int size, String q, boolean inactivos) {
+        return findPage(page, size, q, inactivos, false);
+    }
+
+    public Page<ProductoDto> findPage(int page, int size, String q, boolean inactivos, boolean todos) {
         Pageable pageable = Pageable.from(page, size, Sort.of(Sort.Order.desc("id")));
-        Page<Producto> pagina = (q == null || q.trim().isEmpty())
-                ? productoRepository.findAllByActivoTrue(pageable)
-                : productoRepository.buscarPaginado("%" + q.trim() + "%", Pageable.from(page, size));
+        Pageable busqueda = Pageable.from(page, size);
+        boolean sinFiltro = q == null || q.trim().isEmpty();
+        String patron = sinFiltro ? null : "%" + q.trim() + "%";
+        Page<Producto> pagina;
+        if (todos) {
+            pagina = sinFiltro
+                    ? productoRepository.findAll(pageable)
+                    : productoRepository.buscarPaginadoTodos(patron, busqueda);
+        } else if (inactivos) {
+            pagina = sinFiltro
+                    ? productoRepository.findAllByActivoFalse(pageable)
+                    : productoRepository.buscarPaginadoInactivos(patron, busqueda);
+        } else {
+            pagina = sinFiltro
+                    ? productoRepository.findAllByActivoTrue(pageable)
+                    : productoRepository.buscarPaginado(patron, busqueda);
+        }
         return pagina.map(this::mapToDto);
     }
 
@@ -122,7 +144,9 @@ public class ProductoService {
 
         producto.setId(id);
         producto.setStock(stockActual);
-        producto.setActivo(actual.isActivo());
+        if (formDto.getActivo() == null) {
+            producto.setActivo(actual.isActivo());
+        }
         Producto updated = productoRepository.update(producto);
 
         int diferencia = stockNuevo - stockActual;
@@ -176,6 +200,7 @@ public class ProductoService {
         dto.setStockMinimo(producto.getStockMinimo());
         dto.setCategoriaId(producto.getCategoriaId());
         dto.setCategoria(producto.getCategoria());
+        dto.setActivo(producto.isActivo());
         return dto;
     }
 
@@ -192,6 +217,9 @@ public class ProductoService {
         producto.setStockMinimo(formDto.getStockMinimo() != null ? formDto.getStockMinimo() : 5);
         producto.setCategoriaId(categoria.getId());
         producto.setCategoria(categoria.getNombre());
+        if (formDto.getActivo() != null) {
+            producto.setActivo(formDto.getActivo());
+        }
         return producto;
     }
 

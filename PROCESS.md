@@ -31,7 +31,7 @@ comprobantes y dashboard.
 
 ### Base de datos y calidad (M0/M1)
 - Flyway como dueño del esquema (`schema-generate=NONE`).
-- Migraciones **V1 a V9**:
+- Migraciones **V1 a V12**:
   - V1 baseline (8 tablas).
   - V2 `fecha_anulacion`.
   - V3 integridad: timestamps, `activo`, unique, checks, FKs, índices.
@@ -41,9 +41,12 @@ comprobantes y dashboard.
   - V7 proveedor opcional: quita `NOT NULL` de campos opcionales.
   - V8 RUC de proveedor obligatorio.
   - V9 precios de venta y compra del producto.
+  - V10 código de barras, formas de pago y pagos de venta.
+  - V11 teléfono, email y dirección de cliente opcionales.
+  - V12 costo unitario histórico en el detalle de venta.
 - Datos movidos de `./data`/`target/data` a **`~/.mimbre/data`**.
 - `BackupService`: `BACKUP TO` de H2 a `~/.mimbre/backups` (`.zip`), compatibilidad con `.mv.db` antiguos y retención 30 días. La restauración guarda primero una copia de la base actual. Desde Configuración se pueden descargar backups a una ubicación elegida e importar `.zip`/`.mv.db` desde el disco; la restauración y el borrado quedan programados para el próximo arranque.
-- Soft delete en producto, cliente y proveedor; listados filtran activos.
+- Soft delete en producto, cliente y proveedor; los listados tienen filtros Todos, Activos e Inactivos.
 - Errores de integridad devueltos como HTTP 400.
 - Proveedores con campos opcionales; email vacío válido (`@Pattern`) y RUC/email vacíos normalizados a `NULL`.
 
@@ -69,7 +72,7 @@ comprobantes y dashboard.
 - POS v1: carga por código de barras, carga manual, cliente con alta rápida, formas de pago mixtas y vuelto; pagos también en Ventas.
 
 ### Tests
-- **37 tests**, última corrida completa: 37/37 (incluye reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración).
+- **39 tests**, última corrida completa: 39/39 (incluye reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración).
   - humo de contexto, baseline Flyway, migración legacy, integridad, seed, kardex, numeración, proveedor, reportes, validaciones, pagos/código de barras, dashboard, alertas, asistente, backup y restauración.
 - Dashboard rediseñado: 4 tarjetas KPI, alertas de costos y stock dormido, reposición con días de cobertura, mejor día/franja, ventas por categoría, medios de pago, ventas/ganancia y paleta monocroma `--chart-1..5` del tema.
 - Reportes accesibles desde un submenú del menú lateral; se eliminó el hub de tarjetas.
@@ -159,7 +162,7 @@ ss -ltnp | grep :8000
 
 ### Estado de la app
 - Si querés verla: abrí http://localhost:8000.
-- Para detenerla: bandeja del sistema → “Salir”, o matar el proceso `com.app.Application`.
+- Para detenerla: menú del avatar **A** → **Cerrar aplicación**, o bandeja del sistema → “Salir”.
 - Para levantarla de nuevo: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./mvnw mn:run`.
 
 ### Entorno del agente

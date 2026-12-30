@@ -57,7 +57,7 @@ class FlywayBaselineTest {
                 .load();
         flyway.migrate();
 
-        assertEquals("11", flyway.info().current().getVersion().getVersion());
+        assertEquals("12", flyway.info().current().getVersion().getVersion());
 
         // 3. Los datos siguen ahi y el historial registra baseline + migracion.
         try (Connection conn = DriverManager.getConnection(url, "sa", "");

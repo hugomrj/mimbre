@@ -35,10 +35,32 @@ public class ClienteService {
     }
 
     public Page<ClienteDto> findPage(int page, int size, String q) {
+        return findPage(page, size, q, false);
+    }
+
+    public Page<ClienteDto> findPage(int page, int size, String q, boolean inactivos) {
+        return findPage(page, size, q, inactivos, false);
+    }
+
+    public Page<ClienteDto> findPage(int page, int size, String q, boolean inactivos, boolean todos) {
         Pageable pageable = Pageable.from(page, size, Sort.of(Sort.Order.desc("id")));
-        Page<Cliente> pagina = (q == null || q.trim().isEmpty())
-                ? clienteRepository.findAllByActivoTrue(pageable)
-                : clienteRepository.buscarPaginado("%" + q.trim() + "%", Pageable.from(page, size));
+        Pageable busqueda = Pageable.from(page, size);
+        boolean sinFiltro = q == null || q.trim().isEmpty();
+        String patron = sinFiltro ? null : "%" + q.trim() + "%";
+        Page<Cliente> pagina;
+        if (todos) {
+            pagina = sinFiltro
+                    ? clienteRepository.findAll(pageable)
+                    : clienteRepository.buscarPaginadoTodos(patron, busqueda);
+        } else if (inactivos) {
+            pagina = sinFiltro
+                    ? clienteRepository.findAllByActivoFalse(pageable)
+                    : clienteRepository.buscarPaginadoInactivos(patron, busqueda);
+        } else {
+            pagina = sinFiltro
+                    ? clienteRepository.findAllByActivoTrue(pageable)
+                    : clienteRepository.buscarPaginado(patron, busqueda);
+        }
         return pagina.map(this::mapToDto);
     }
 
@@ -70,7 +92,11 @@ public class ClienteService {
         }
         Cliente cliente = mapToEntity(dto);
         cliente.setId(id);
-        clienteRepository.findById(id).ifPresent(actual -> cliente.setActivo(actual.isActivo()));
+        clienteRepository.findById(id).ifPresent(actual -> {
+            if (dto.getActivo() == null) {
+                cliente.setActivo(actual.isActivo());
+            }
+        });
         Cliente updated = clienteRepository.update(cliente);
         return Optional.of(mapToDto(updated));
     }
@@ -95,6 +121,7 @@ public class ClienteService {
         dto.setTelefono(cliente.getTelefono());
         dto.setEmail(cliente.getEmail());
         dto.setDireccion(cliente.getDireccion());
+        dto.setActivo(cliente.isActivo());
         return dto;
     }
 
@@ -119,6 +146,9 @@ public class ClienteService {
         cliente.setTelefono(normalizar(dto.getTelefono()));
         cliente.setEmail(normalizar(dto.getEmail()));
         cliente.setDireccion(normalizar(dto.getDireccion()));
+        if (dto.getActivo() != null) {
+            cliente.setActivo(dto.getActivo());
+        }
         return cliente;
     }
 }

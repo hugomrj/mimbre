@@ -24,6 +24,10 @@ public interface ProductoRepository extends PageableRepository<Producto, Long> {
 
     Page<Producto> findAllByActivoTrue(Pageable pageable);
 
+    List<Producto> findAllByActivoFalse();
+
+    Page<Producto> findAllByActivoFalse(Pageable pageable);
+
     long countByCategoria(String categoria);
 
     long countByCategoriaId(Long categoriaId);
@@ -31,4 +35,12 @@ public interface ProductoRepository extends PageableRepository<Producto, Long> {
     @Query(value = "SELECT * FROM producto WHERE activo = TRUE AND (LOWER(nombre) LIKE LOWER(:q) OR LOWER(sku) LIKE LOWER(:q) OR LOWER(codigo_barras) LIKE LOWER(:q) OR LOWER(categoria) LIKE LOWER(:q)) ORDER BY id DESC",
             countQuery = "SELECT COUNT(*) FROM producto WHERE activo = TRUE AND (LOWER(nombre) LIKE LOWER(:q) OR LOWER(sku) LIKE LOWER(:q) OR LOWER(codigo_barras) LIKE LOWER(:q) OR LOWER(categoria) LIKE LOWER(:q))")
     Page<Producto> buscarPaginado(String q, Pageable pageable);
+
+    @Query(value = "SELECT * FROM producto WHERE activo = FALSE AND (LOWER(nombre) LIKE LOWER(:q) OR LOWER(sku) LIKE LOWER(:q) OR LOWER(codigo_barras) LIKE LOWER(:q) OR LOWER(categoria) LIKE LOWER(:q)) ORDER BY id DESC",
+            countQuery = "SELECT COUNT(*) FROM producto WHERE activo = FALSE AND (LOWER(nombre) LIKE LOWER(:q) OR LOWER(sku) LIKE LOWER(:q) OR LOWER(codigo_barras) LIKE LOWER(:q) OR LOWER(categoria) LIKE LOWER(:q))")
+    Page<Producto> buscarPaginadoInactivos(String q, Pageable pageable);
+
+    @Query(value = "SELECT * FROM producto WHERE (LOWER(nombre) LIKE LOWER(:q) OR LOWER(sku) LIKE LOWER(:q) OR LOWER(codigo_barras) LIKE LOWER(:q) OR LOWER(categoria) LIKE LOWER(:q)) ORDER BY id DESC",
+            countQuery = "SELECT COUNT(*) FROM producto WHERE (LOWER(nombre) LIKE LOWER(:q) OR LOWER(sku) LIKE LOWER(:q) OR LOWER(codigo_barras) LIKE LOWER(:q) OR LOWER(categoria) LIKE LOWER(:q))")
+    Page<Producto> buscarPaginadoTodos(String q, Pageable pageable);
 }

@@ -315,6 +315,14 @@ display: flex; justify-content: flex-end; gap: 12px; }
     font-size: 0.78rem; color: var(--text-muted); margin: -4px 0 16px 0;
 }
 .dashboard-inline-stats strong { color: var(--text-main); font-weight: 600; }
+.dashboard-period {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin: 0 0 14px;
+}
+.dashboard-period .form-control { width: auto; min-width: 150px; }
+.dashboard-period-label { margin-left: auto; font-size: 0.8rem; color: var(--text-muted); }
+.dashboard-period-label strong { color: var(--text-main); font-weight: 600; }
+.kpi-subline--aviso { color: var(--state-warning-text); }
 .dashboard-insights {
     display: flex;
     flex-wrap: wrap;

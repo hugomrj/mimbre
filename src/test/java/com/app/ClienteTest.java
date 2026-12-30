@@ -54,4 +54,33 @@ class ClienteTest {
 
         assertFalse(validator.validate(invalido).isEmpty());
     }
+
+    @Test
+    void desactivaYReactivaClienteYLoListaEntreInactivos() {
+        String ruc = "RUC-ESTADO-" + System.nanoTime();
+        ClienteDto dto = new ClienteDto();
+        dto.setNombre("Cliente con estado");
+        dto.setRucDocumento(ruc);
+        ClienteDto guardado = clienteService.save(dto);
+
+        ClienteDto cambio = new ClienteDto();
+        cambio.setNombre("Cliente con estado");
+        cambio.setRucDocumento(ruc);
+        cambio.setActivo(false);
+
+        ClienteDto desactivado = clienteService.update(guardado.getId(), cambio).orElseThrow();
+        assertFalse(desactivado.getActivo());
+        assertFalse(clienteService.findPage(0, 50, ruc, false).getContent().stream()
+                .anyMatch(c -> c.getId().equals(guardado.getId())));
+        assertTrue(clienteService.findPage(0, 50, ruc, true).getContent().stream()
+                .anyMatch(c -> c.getId().equals(guardado.getId())));
+        assertTrue(clienteService.findPage(0, 50, ruc, false, true).getContent().stream()
+                .anyMatch(c -> c.getId().equals(guardado.getId())));
+
+        cambio.setActivo(true);
+        ClienteDto reactivado = clienteService.update(guardado.getId(), cambio).orElseThrow();
+        assertTrue(reactivado.getActivo());
+        assertTrue(clienteService.findPage(0, 50, ruc, false).getContent().stream()
+                .anyMatch(c -> c.getId().equals(guardado.getId())));
+    }
 }

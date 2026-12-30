@@ -152,7 +152,7 @@ public class AsistenteService {
 
         RespuestaAsistenteDto respuesta = base("Ganancia estimada de " + r.etiqueta(), "fa-chart-line");
         respuesta.setMontoTexto(FormatoNumero.miles(total));
-        respuesta.setDetalle("Calculada con el costo actual de los productos. " + periodoTexto(r));
+        respuesta.setDetalle("Calculada con el costo registrado en cada venta. " + periodoTexto(r));
         if (ventas.isEmpty()) {
             respuesta.setTexto("No hubo ventas " + r.etiqueta() + ".");
         } else {
@@ -442,7 +442,7 @@ public class AsistenteService {
 
     private Map<Long, ProductoDto> productosPorId() {
         Map<Long, ProductoDto> productos = new HashMap<>();
-        for (ProductoDto producto : productoService.findAll()) {
+        for (ProductoDto producto : productoService.findAllIncluyendoInactivos()) {
             if (producto.getId() != null) {
                 productos.put(producto.getId(), producto);
             }
@@ -458,10 +458,13 @@ public class AsistenteService {
             }
             ProductoDto producto = productos.get(detalle.getProductoId());
             int cantidad = detalle.getCantidad() != null ? detalle.getCantidad() : 0;
-            if (producto == null || cantidad <= 0) {
+            if (cantidad <= 0) {
                 continue;
             }
-            BigDecimal costo = nz(producto.getCostoActual());
+            BigDecimal costo = detalle.getCostoUnitario();
+            if (costo == null) {
+                costo = producto != null ? nz(producto.getCostoActual()) : BigDecimal.ZERO;
+            }
             BigDecimal precio = nz(detalle.getPrecioUnitario());
             total = total.add(precio.subtract(costo).multiply(BigDecimal.valueOf(cantidad)));
         }

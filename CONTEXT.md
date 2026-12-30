@@ -196,7 +196,7 @@ Notas de diseño:
 - Las respuestas pueden incluir monto, texto, detalle, lista de ítems, gráfico y
   enlace al reporte correspondiente.
 
-### Dashboard (`GET /api/dashboard`)
+### Dashboard (`GET /api/dashboard?mes=AAAA-MM`)
 
 - KPIs: ventas del mes, ventas de hoy, ticket promedio, facturas del mes,
   compras del mes, ganancia estimada, valor de inventario y productos bajo stock.
@@ -204,6 +204,20 @@ Notas de diseño:
   contra el mes anterior), ganancia estimada (con margen), ticket promedio (con
   facturas del mes) y bajo stock. Compras del mes,
   valor de inventario y totales de catálogo quedan en una franja secundaria.
+- El dashboard tiene un **selector de mes** (por defecto el actual). El parámetro
+  `mes=AAAA-MM` cambia los KPIs, gráficos, top productos y medios de pago al mes
+  elegido; el gráfico de 14 días termina en el mes seleccionado y el de 6 meses
+  muestra los seis meses hasta ese mes. Sin ventas, el badge dice **“Sin ventas”**
+  en lugar de mostrar una variación de -100%.
+- Las etiquetas de catálogo e inventario aclaran que son **activos**. El
+  inventario, bajo stock, reposición y stock dormido siempre se calculan con
+  datos actuales de productos activos.
+- La ganancia usa `venta_detalle.costo_unitario`, guardado al momento de la
+  venta. Para ventas anteriores a V12 se completó con el costo actual al migrar.
+  El historial de costo y categoría usa **todos los productos**, incluidos los
+  inactivos; el top 5 agrupa por `productoId` y no por nombre.
+- Si en el período se vendieron productos con costo 0, la tarjeta de ganancia
+  muestra un aviso de que el cálculo es estimado.
 - Gráficos Chart.js con **paleta monocroma** tomada de `--chart-1` a `--chart-5`
   (`--chart-3` es el color del tema) y colores resueltos según el tema/paleta
   activos. Incluyen evolución de los últimos 14 días (área con degradado), ventas
@@ -284,6 +298,7 @@ Mapeo: `ResourceNotFoundException` → 404; `StockInsuficienteException`,
 - `GET/POST /api/compras`, `GET /api/compras/{id}`,
   `POST /api/compras/{id}/anular`
 - `GET /api/dashboard`
+- `POST /api/app/cerrar` → cierre ordenado solicitado desde el menú del avatar
 - `GET /api/dev/seed/status`, `POST /api/dev/seed/generar?confirmar=true`,
   `POST /api/dev/seed/limpiar?confirmar=true`
 
@@ -337,6 +352,9 @@ las exportaciones CSV están en `/ui/reportes/exportar/{tipo}`.
   - `V11__cliente_opcional.sql`: quita el `NOT NULL` de `cliente.telefono`,
     `cliente.email` y `cliente.direccion`; solo nombre y RUC siguen siendo
     obligatorios.
+  - `V12__venta_costo_unitario.sql`: agrega `venta_detalle.costo_unitario` y lo
+    completa con el costo actual para ventas viejas; las ventas nuevas guardan el
+    costo del momento de la venta.
   - `baseline-on-migrate=true` y `baseline-version=1`: una base existente sin
     historial se marca como versión 1 y solo se aplican las migraciones nuevas,
     sin perder datos.
@@ -385,7 +403,9 @@ python build.py         # package + jpackage → release/Mimbre (JRE incluido)
 - `Application.main` detecta si corre desde JAR (empaquetado) o IDE, **verifica
   si el puerto 8000 ya está ocupado** (si lo está, avisa y abre el navegador en
   vez de fallar), abre el navegador automáticamente solo en modo empaquetado y
-  crea el ícono de bandeja con "Abrir en navegador" y "Salir".
+  crea el ícono de bandeja con "Abrir en navegador" y "Salir". El avatar **A**
+  de la barra superior abre un menú con **Cerrar aplicación**, que confirma,
+  cierra el contexto de Micronaut y termina el proceso de forma ordenada.
 - GitHub Actions compila en los tres SO y publica los artefactos en un release al
   pushear un tag `v*`.
 
@@ -416,12 +436,13 @@ python build.py         # package + jpackage → release/Mimbre (JRE incluido)
   autenticación, sesiones ni roles: la app se abre directo en la PC del negocio
   y, si existe, el usuario es predeterminado y transparente. Los endpoints de
   desarrollo están expuestos.
-- **Tests** (37): humo, baseline, migración, integridad, seed, kardex,
+- **Tests** (39): humo, baseline, migración, integridad, seed, kardex,
   numeración, proveedor, reportes (anulados/inactivos), validaciones de
   venta/compra, pagos/código de barras, dashboard, alertas, asistente y
   backup/restauración. Todavía no hay tests de caja, cobranzas ni UI.
-- **Soft delete sin interfaz de administración**: los listados solo muestran
-  activos; no hay pantalla para ver o reactivar inactivos.
+- **Soft delete con administración básica**: Clientes, Productos, Categorías y
+  Proveedores tienen campo **Estado** en el formulario y filtros
+  **Todos / Activos / Inactivos** en el listado.
 - El stock se escribe solo vía `MovimientoStockService`, pero sin bloqueo
   optimista: en teoría dos ventas simultáneas podrían pisarse (la app es
   monousuario local, así que hoy no ocurre).

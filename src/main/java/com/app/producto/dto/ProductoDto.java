@@ -18,6 +18,7 @@ public class ProductoDto {
     private String categoria;
     private BigDecimal costoActual;
     private Integer stockMinimo;
+    private Boolean activo;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -60,4 +61,7 @@ public class ProductoDto {
 
     public String getCategoria() { return categoria; }
     public void setCategoria(String categoria) { this.categoria = categoria; }
+
+    public Boolean getActivo() { return activo; }
+    public void setActivo(Boolean activo) { this.activo = activo; }
 }

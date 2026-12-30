@@ -74,6 +74,14 @@
                    value="{{ producto.stockMinimo | default(5) }}" class="form-control">
         </div>
 
+        <div class="form-group col-2">
+            <label class="form-label" for="prodActivo">Estado</label>
+            <select id="prodActivo" name="activo" class="form-control vanilla-select">
+                <option value="true" {% if not producto.id or producto.activo %}selected{% endif %}>Activo</option>
+                <option value="false" {% if producto.id and not producto.activo %}selected{% endif %}>Inactivo</option>
+            </select>
+        </div>
+
         <div class="form-actions">
             <button type="submit" class="btn-primary">Guardar Producto</button>
             <button type="button" class="btn-ghost" hx-get="/ui/productos/list" hx-target="#id-main" hx-select="#id-main" hx-push-url="true">Cancelar</button>
